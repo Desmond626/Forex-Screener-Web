@@ -394,14 +394,17 @@ class ScanRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "default_long_1": json.dumps(DEFAULT_LONG_RULES_1),
-        "default_short_1": json.dumps(DEFAULT_SHORT_RULES_1),
-        "default_long_2": json.dumps(DEFAULT_LONG_RULES_2),
-        "default_short_2": json.dumps(DEFAULT_SHORT_RULES_2),
-        "forex_list": json.dumps(FOREX_LIST),
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "default_long_1": json.dumps(DEFAULT_LONG_RULES_1),
+            "default_short_1": json.dumps(DEFAULT_SHORT_RULES_1),
+            "default_long_2": json.dumps(DEFAULT_LONG_RULES_2),
+            "default_short_2": json.dumps(DEFAULT_SHORT_RULES_2),
+            "forex_list": json.dumps(FOREX_LIST),
+        },
+    )
 
 
 @app.get("/api/csm")
