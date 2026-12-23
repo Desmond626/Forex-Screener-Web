@@ -407,9 +407,8 @@ async def api_calendar(force: bool = False):
     global _ECO_BACKOFF_UNTIL
     now_ts = time.time()
 
-    # 优先使用 15 分钟内存缓存；若处于 429 冷却期，直接走旧缓存/磁盘缓存
     if not force or now_ts < _ECO_BACKOFF_UNTIL:
-        cached = get_cache("eco_cal", 900)
+        cached = get_cache("eco_cal", 1800)
         if cached and cached.get("events"):
             return JSONResponse(cached)
         disk_cached = _load_disk_calendar()
@@ -418,23 +417,44 @@ async def api_calendar(force: bool = False):
 
     merged: Dict[str, Dict[str, Any]] = {}
     primary_err = ""
+    source_used = ""
 
     custom_url = os.getenv("ECO_CALENDAR_URL", "").strip()
     if custom_url:
         try:
             merged.update(_normalize_events(_fetch_ff_json(custom_url)))
+            if merged:
+                source_used = custom_url
         except Exception as e:
             primary_err = f"custom: {e}"
 
-    if not merged:
+    if not merged and now_ts >= _ECO_BACKOFF_UNTIL:
         try:
             merged.update(_normalize_events(_fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_thisweek.json")))
+            if merged:
+                source_used = "nfs.faireconomy.media"
         except Exception as e:
             primary_err = f"thisweek: {e}"
             if "429" in str(e):
                 _ECO_BACKOFF_UNTIL = time.time() + 1800
 
-    if merged:
+    # 公共镜像/备用 JSON 兜底（当主源 429 或不可达时自动尝试）
+    fallback_urls = [
+        "https://raw.githubusercontent.com/tehsquetzal/economic-calendar/main/ff_calendar_thisweek.json",
+        "https://cdn.jsdelivr.net/gh/tehsquetzal/economic-calendar@main/ff_calendar_thisweek.json",
+    ]
+    if not merged:
+        for fb_url in fallback_urls:
+            try:
+                events_fb = _normalize_events(_fetch_ff_json(fb_url))
+                if events_fb:
+                    merged.update(events_fb)
+                    source_used = fb_url
+                    break
+            except Exception:
+                continue
+
+    if merged and source_used == "nfs.faireconomy.media" and now_ts >= _ECO_BACKOFF_UNTIL:
         try:
             merged.update(_normalize_events(_fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_nextweek.json")))
         except Exception:
@@ -442,7 +462,7 @@ async def api_calendar(force: bool = False):
 
     if merged:
         events = sorted(merged.values(), key=lambda x: x["ts_ms"])
-        res = {"events": events, "source": custom_url or "nfs.faireconomy.media"}
+        res = {"events": events, "source": source_used}
         set_cache("eco_cal", res)
         _save_disk_calendar(res)
         return JSONResponse(res)
