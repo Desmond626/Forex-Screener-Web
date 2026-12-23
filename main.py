@@ -362,6 +362,20 @@ async def api_pair_rate(pair: str = "EURUSD"):
     return JSONResponse(payload)
 
 
+def _fetch_ff_json(url: str) -> List[Dict[str, Any]]:
+    r = requests.get(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept": "application/json,text/plain,*/*",
+        },
+        timeout=15,
+    )
+    r.raise_for_status()
+    data = r.json()
+    return data if isinstance(data, list) else []
+
+
 @app.get("/api/calendar")
 async def api_calendar(force: bool = False):
     if not force:
@@ -372,51 +386,58 @@ async def api_calendar(force: bool = False):
         if disk_cached:
             return JSONResponse(disk_cached)
 
-    urls = [
-        "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
-        "https://nfs.faireconomy.media/ff_calendar_nextweek.json",
-    ]
     merged: Dict[str, Dict[str, Any]] = {}
-    last_err = ""
+    primary_err = ""
 
-    for url in urls:
-        try:
-            r = requests.get(
-                url,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                    "Accept": "application/json,text/plain,*/*",
-                },
-                timeout=15,
-            )
-            r.raise_for_status()
-            raw_list = r.json()
-            if not isinstance(raw_list, list):
+    # 主源：本周日历（失败时记录错误）
+    try:
+        for item in _fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_thisweek.json"):
+            dt_str = item.get("date", "")
+            try:
+                dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
+            except Exception:
                 continue
+            ccy = (item.get("country") or "ALL").upper()
+            ev = {
+                "title": item.get("title", ""),
+                "country": ccy,
+                "flag": FLAG_MAP.get(ccy, "🌐"),
+                "ts_ms": int(dt_obj.timestamp() * 1000),
+                "day_key": dt_obj.strftime("%Y-%m-%d"),
+                "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
+                "impact": item.get("impact", "Low"),
+                "forecast": item.get("forecast") or "-",
+                "actual": item.get("actual") or "-",
+                "previous": item.get("previous") or "-",
+            }
+            merged[f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"] = ev
+    except Exception as e:
+        primary_err = f"thisweek: {e}"
 
-            for item in raw_list:
-                dt_str = item.get("date", "")
-                try:
-                    dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
-                except Exception:
-                    continue
-                ccy = (item.get("country") or "ALL").upper()
-                ev = {
-                    "title": item.get("title", ""),
-                    "country": ccy,
-                    "flag": FLAG_MAP.get(ccy, "🌐"),
-                    "ts_ms": int(dt_obj.timestamp() * 1000),
-                    "day_key": dt_obj.strftime("%Y-%m-%d"),
-                    "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
-                    "impact": item.get("impact", "Low"),
-                    "forecast": item.get("forecast") or "-",
-                    "actual": item.get("actual") or "-",
-                    "previous": item.get("previous") or "-",
-                }
-                key = f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"
-                merged[key] = ev
-        except Exception as e:
-            last_err = f"{url}: {e}"
+    # 可选补充：下周日历（404 或未发布时静默跳过，不覆盖主源错误）
+    try:
+        for item in _fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_nextweek.json"):
+            dt_str = item.get("date", "")
+            try:
+                dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
+            except Exception:
+                continue
+            ccy = (item.get("country") or "ALL").upper()
+            ev = {
+                "title": item.get("title", ""),
+                "country": ccy,
+                "flag": FLAG_MAP.get(ccy, "🌐"),
+                "ts_ms": int(dt_obj.timestamp() * 1000),
+                "day_key": dt_obj.strftime("%Y-%m-%d"),
+                "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
+                "impact": item.get("impact", "Low"),
+                "forecast": item.get("forecast") or "-",
+                "actual": item.get("actual") or "-",
+                "previous": item.get("previous") or "-",
+            }
+            merged[f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"] = ev
+    except Exception:
+        pass
 
     if merged:
         events = sorted(merged.values(), key=lambda x: x["ts_ms"])
@@ -436,7 +457,7 @@ async def api_calendar(force: bool = False):
     return JSONResponse(
         {
             "events": [],
-            "error": last_err or "Failed to fetch Forex Factory calendar",
+            "error": primary_err or "Failed to fetch Forex Factory calendar",
         },
         status_code=200,
     )
