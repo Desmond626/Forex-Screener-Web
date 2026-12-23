@@ -85,7 +85,7 @@
     }
     .calc-footer b { color: #e6edf3; background: #262d3d; padding: 2px 6px; border-radius: 4px; }
 
-    /* Sessions: 暗色系 + 12小时制 (1am ~ 12am) */
+    /* Sessions: dark theme + 12h (1am ~ 12am) */
     .sess-card {
       border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
       margin-bottom: 16px; background: var(--panel); color: var(--text);
@@ -112,14 +112,34 @@
     .sess-bar.open { background: rgba(8,153,129,0.85); color: #fff; }
     .sess-bar.closed { background: #273042; color: #cbd5e1; }
 
-    /* Calendar table */
+    /* Calendar table & FXStreet-style detail drawer */
     .eco-table th { text-align: left; padding: 10px 12px; color: #cbd5e1; background: #1a202c; }
     .eco-table td { text-align: left; padding: 11px 12px; background: #12161f; vertical-align: middle; }
     .eco-row { cursor: pointer; }
     .eco-row:hover td { background: #18202e; }
+    .eco-row.expanded td { background: #192233; border-bottom-color: #334155; }
     .eco-detail { display: none; }
     .eco-detail.open { display: table-row; }
-    .eco-detail td { background: #0d1117; color: var(--muted); }
+    .eco-detail > td { background: #0f141d; padding: 0; }
+    .eco-drawer {
+      display: grid; grid-template-columns: 1.75fr 1fr; gap: 22px;
+      padding: 18px 20px; border-left: 3px solid var(--orange);
+    }
+    @media (max-width: 900px) { .eco-drawer { grid-template-columns: 1fr; } }
+    .eco-drawer-title { font-size: 13px; font-weight: 700; color: #fbbf24; margin-bottom: 8px; }
+    .eco-drawer-desc { color: #cbd5e1; line-height: 1.65; font-size: 13px; margin: 0; }
+    .eco-meta-grid {
+      display: grid; grid-template-columns: auto 1fr; gap: 8px 14px;
+      align-content: start; background: #161c28; border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 14px; font-size: 12px;
+    }
+    .eco-meta-k { color: var(--muted); font-weight: 600; }
+    .eco-meta-v { color: #e6edf3; font-weight: 600; text-align: right; }
+    .eco-drawer-foot {
+      margin-top: 10px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
+    }
+
     .day-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; background: #1e222d; border: 1px solid #334155; }
     .day-btn.active { background: #e11d48; border-color: #e11d48; color: #fff; }
 
@@ -159,35 +179,7 @@
 
   <div class="container">
     <div id="pageTools">
-      <div class="card">
-        <div class="row space-between" style="margin-bottom:10px;">
-          <div style="font-size:16px;font-weight:700;">Currency Strength Meter (M15 · H1 · H4 · D1)</div>
-          <div class="row">
-            <label><input type="checkbox" id="csmAuto" onchange="toggleCsmAuto()" /> Live Auto-Refresh (60s)</label>
-            <button onclick="loadCSM(true)">Refresh Now</button>
-            <span class="muted" id="csmUpdated"></span>
-          </div>
-        </div>
-        <div class="grid-csm">
-          <div>
-            <div class="muted" style="font-weight:700;margin-bottom:6px;">Strength Matrix (0 - 100)</div>
-            <table id="csmTable"><thead><tr><th>Currency</th><th>M15</th><th>H1</th><th>H4</th><th>D1</th></tr></thead><tbody></tbody></table>
-          </div>
-          <div>
-            <div class="row space-between" style="margin-bottom:6px;">
-              <span class="muted" style="font-weight:700;">Currency Relative Strength Curve (0 - 100) · MYT</span>
-              <div class="row">
-                <label><input type="radio" name="csmTf" value="M15" onchange="renderCsmCurve()" /> M15</label>
-                <label><input type="radio" name="csmTf" value="H1" checked onchange="renderCsmCurve()" /> H1</label>
-                <label><input type="radio" name="csmTf" value="H4" onchange="renderCsmCurve()" /> H4</label>
-                <label><input type="radio" name="csmTf" value="D1" onchange="renderCsmCurve()" /> D1</label>
-              </div>
-            </div>
-            <div id="csmPlot" style="height:330px;"></div>
-          </div>
-        </div>
-      </div>
-
+      <!-- 1. Position Size Calculator (moved above CSM) -->
       <div class="card orange">
         <div class="row space-between" style="margin-bottom:14px;">
           <div style="font-size:17px;font-weight:700;color:#fbbf24;">Position Size Calculator (Auto Reverse Calculation)</div>
@@ -227,6 +219,36 @@
           <span>Pip Value / 1.00 Lot: <b id="ftPip">--</b></span>
           <span>Active Driver: <b id="ftDriver">risk_usd</b></span>
           <span>Calculated Lots: <b id="ftLots">0.00</b></span>
+        </div>
+      </div>
+
+      <!-- 2. Currency Strength Meter (moved below Calculator) -->
+      <div class="card">
+        <div class="row space-between" style="margin-bottom:10px;">
+          <div style="font-size:16px;font-weight:700;">Currency Strength Meter (M15 · H1 · H4 · D1)</div>
+          <div class="row">
+            <label><input type="checkbox" id="csmAuto" onchange="toggleCsmAuto()" /> Live Auto-Refresh (60s)</label>
+            <button onclick="loadCSM(true)">Refresh Now</button>
+            <span class="muted" id="csmUpdated"></span>
+          </div>
+        </div>
+        <div class="grid-csm">
+          <div>
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Strength Matrix (0 - 100)</div>
+            <table id="csmTable"><thead><tr><th>Currency</th><th>M15</th><th>H1</th><th>H4</th><th>D1</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div>
+            <div class="row space-between" style="margin-bottom:6px;">
+              <span class="muted" style="font-weight:700;">Currency Relative Strength Curve (0 - 100) · MYT</span>
+              <div class="row">
+                <label><input type="radio" name="csmTf" value="M15" onchange="renderCsmCurve()" /> M15</label>
+                <label><input type="radio" name="csmTf" value="H1" checked onchange="renderCsmCurve()" /> H1</label>
+                <label><input type="radio" name="csmTf" value="H4" onchange="renderCsmCurve()" /> H4</label>
+                <label><input type="radio" name="csmTf" value="D1" onchange="renderCsmCurve()" /> D1</label>
+              </div>
+            </div>
+            <div id="csmPlot" style="height:330px;"></div>
+          </div>
         </div>
       </div>
 
@@ -320,6 +342,79 @@
     const TFS = ["15m", "30m", "1h", "4h", "1d", "1wk"];
     const INDS = ["Price (Close)", "EMA", "SMA", "RSI"];
     const OPS = [">", "<", "Crosses Above", "Crosses Below", "Price Support On (Bounce / Touch)", "Previously Tested Support", "Support on EMA 6 / EMA 18", "Support on EMA 20", "Rejected by Resistance", "Previously Tested Resistance", "Rejected on EMA 6 / EMA 18", "Rejected on EMA 20"];
+
+    const ECO_GUIDE_LIBRARY = [
+      {
+        match: /gross domestic product|gdp/i,
+        source: "National Statistics Agency / Central Bank",
+        frequency: "Quarterly / Monthly",
+        summary: "Gross Domestic Product (GDP) measures the total market value of all final goods and services produced within the economy during a given period. It is the primary gauge of overall economic growth.",
+        bias: "A reading higher than expected is generally bullish for the local currency, while a weaker-than-expected reading is bearish."
+      },
+      {
+        match: /cpi|consumer price index|inflation/i,
+        source: "National Statistics Bureau",
+        frequency: "Monthly",
+        summary: "The Consumer Price Index (CPI) tracks changes in the price level of a basket of consumer goods and services and is the core benchmark for inflation.",
+        bias: "Hotter-than-forecast inflation increases expectations for tighter monetary policy (typically bullish), whereas cooling inflation tends to weigh on the currency."
+      },
+      {
+        match: /pce/i,
+        source: "U.S. Bureau of Economic Analysis (BEA)",
+        frequency: "Monthly",
+        summary: "Personal Consumption Expenditures (PCE) measures price changes in goods and services purchased by consumers and is the Federal Reserve's preferred inflation gauge.",
+        bias: "Higher-than-expected PCE generally supports USD rate expectations, while softer prints can pressure USD."
+      },
+      {
+        match: /nonfarm|non-farm|employment change|unemployment rate|jobless claims/i,
+        source: "Labor Department / Statistics Office",
+        frequency: "Monthly / Weekly",
+        summary: "Employment reports track payroll additions, jobless claims, and unemployment rates, reflecting labor market slack and wage-driven demand.",
+        bias: "Stronger hiring and lower claims are generally bullish for the currency; deteriorating labor data is bearish."
+      },
+      {
+        match: /interest rate|rate decision|fomc|ecb|boe|boj|rba|rbnz|boc|snb/i,
+        source: "Central Bank Monetary Policy Committee",
+        frequency: "Scheduled Meetings",
+        summary: "Central bank rate decisions and accompanying statements set benchmark borrowing costs and signal the future path of liquidity and policy.",
+        bias: "Hawkish hikes or upward guidance are typically bullish; dovish cuts or cautious pivots are bearish."
+      },
+      {
+        match: /minutes/i,
+        source: "Central Bank",
+        frequency: "Scheduled Releases",
+        summary: "Monetary policy meeting minutes detail policymakers' debates on inflation, growth risks, and vote balance behind the most recent rate decision.",
+        bias: "Hawkish discussion on persistent inflation tends to lift the currency; dovish growth concerns weigh on it."
+      },
+      {
+        match: /pmi|ism/i,
+        source: "S&P Global / Institute for Supply Management",
+        frequency: "Monthly",
+        summary: "Purchasing Managers' Index (PMI) surveys business executives on new orders, output, and employment. Readings above 50 indicate expansion.",
+        bias: "Beats above consensus—especially crossing 50—are generally bullish; readings below 50 signal contraction."
+      },
+      {
+        match: /retail sales/i,
+        source: "Statistics Bureau / Census",
+        frequency: "Monthly",
+        summary: "Retail Sales measure total receipts of retail stores and serve as an immediate barometer of household consumption.",
+        bias: "Stronger-than-expected spending is generally bullish for the currency; weaker sales are bearish."
+      },
+      {
+        match: /trade balance/i,
+        source: "Customs / Trade Agency",
+        frequency: "Monthly",
+        summary: "Trade Balance captures the difference between exports and imports of goods and services over the reporting period.",
+        bias: "A wider surplus or narrower deficit is generally supportive for the currency."
+      },
+      {
+        match: /holiday|bank holiday/i,
+        source: "Market Calendar",
+        frequency: "Annual",
+        summary: "Financial markets or banks in the listed jurisdiction are closed or operating on reduced liquidity for a public holiday.",
+        bias: "Expect thinner order books, wider spreads, and potential whipsaws in pairs involving that currency."
+      }
+    ];
 
     let csmData = null, csmTimer = null, calcQToUsd = 1.0, calcDriver = "usd", rateCache = {}, rateAbort = null;
     let ecoEvents = [], ecoError = "", selectedEcoDay = "TODAY";
@@ -522,6 +617,34 @@
       box.innerHTML = `<div class="sess-now-line" style="left:${linePct}%;"></div>${bars}`;
     }
 
+    function getEventGuide(ev) {
+      const title = ev.title || "Economic Indicator";
+      const ccy = ev.country || "FX";
+      const matched = ECO_GUIDE_LIBRARY.find(g => g.match.test(title));
+      if (matched) {
+        return {
+          description: `${matched.summary} ${matched.bias}`,
+          source: matched.source,
+          frequency: matched.frequency,
+          nextRelease: ev.time_12h || "Scheduled"
+        };
+      }
+      return {
+        description: `${title} is a scheduled ${ccy} economic release tracked by traders for shifts in growth, inflation, or liquidity. Compare Actual against Forecast and Previous to gauge surprise direction, and watch spread widening around the release.`,
+        source: "Official Statistical / Central Bank Feed",
+        frequency: "Scheduled Release",
+        nextRelease: ev.time_12h || "Scheduled"
+      };
+    }
+
+    function toggleEcoDrawer(i) {
+      const row = document.getElementById(`er_${i}`);
+      const detail = document.getElementById(`ed_${i}`);
+      if (!row || !detail) return;
+      const isOpen = detail.classList.toggle("open");
+      row.classList.toggle("expanded", isOpen);
+    }
+
     async function saveEcoAlertConfig() {
       const enabled = document.getElementById("ecoAlertEnabled").checked, webhook_url = document.getElementById("ecoWebhook").value.trim();
       const impacts = Array.from(document.querySelectorAll(".ecoImpactChk:checked")).map(el => el.value);
@@ -582,7 +705,34 @@
       el.innerHTML = list.map((e, i) => {
         const cls = e.impact === "High" ? "impact-high" : (e.impact === "Medium" ? "impact-med" : "impact-low");
         const bar = e.impact === "Holiday" ? "🏝️" : `<span class="impact-bars ${cls}"><span class="b1" style="height:6px"></span><span class="b2" style="height:10px"></span><span class="b3" style="height:14px"></span></span>`;
-        return `<tr class="eco-row" onclick="document.getElementById('ed_${i}').classList.toggle('open')"><td>${bar} <b>${e.title}</b></td><td>${e.flag} <b>${e.country}</b></td><td><div><b>${e.time_12h}</b></div><div class="eco-cd muted" data-ts="${e.ts_ms}">--</div></td><td>${e.forecast}</td><td>${e.actual}</td><td>${e.previous}</td></tr><tr class="eco-detail" id="ed_${i}"><td colspan="6">Impact: <b>${e.impact}</b> · Timezone: MYT (UTC+8)</td></tr>`;
+        const guide = getEventGuide(e);
+        return `
+          <tr class="eco-row" id="er_${i}" onclick="toggleEcoDrawer(${i})">
+            <td>${bar} <b>${e.title}</b> <span class="muted" style="margin-left:6px;">▾</span></td>
+            <td>${e.flag} <b>${e.country}</b></td>
+            <td><div><b>${e.time_12h}</b></div><div class="eco-cd muted" data-ts="${e.ts_ms}">--</div></td>
+            <td>${e.forecast}</td><td>${e.actual}</td><td>${e.previous}</td>
+          </tr>
+          <tr class="eco-detail" id="ed_${i}">
+            <td colspan="6">
+              <div class="eco-drawer">
+                <div>
+                  <div class="eco-drawer-title">${e.flag} ${e.country} · Event Overview</div>
+                  <p class="eco-drawer-desc">${guide.description}</p>
+                  <div class="eco-drawer-foot">
+                    <span>Source: <b>${guide.source}</b></span>
+                    <span>Click row again to collapse</span>
+                  </div>
+                </div>
+                <div class="eco-meta-grid">
+                  <span class="eco-meta-k">Frequency:</span><span class="eco-meta-v">${guide.frequency}</span>
+                  <span class="eco-meta-k">Next release:</span><span class="eco-meta-v">${guide.nextRelease} MYT</span>
+                  <span class="eco-meta-k">Impact:</span><span class="eco-meta-v">${e.impact}</span>
+                  <span class="eco-meta-k">Timezone:</span><span class="eco-meta-v">MYT (UTC+8)</span>
+                </div>
+              </div>
+            </td>
+          </tr>`;
       }).join("");
       updateCountdowns();
     }
