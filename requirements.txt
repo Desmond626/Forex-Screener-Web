@@ -6,5 +6,5 @@ pandas
 numpy
 matplotlib
 mplfinance
+six
 requests
-
