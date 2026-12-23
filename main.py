@@ -666,41 +666,62 @@ async def api_scan(req: ScanRequest):
 async def api_calendar(force: bool = False):
     if not force:
         cached = get_cache("eco_cal", 600)
-        if cached:
+        if cached and cached.get("events"):
             return JSONResponse(cached)
-    url = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-    try:
-        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
-        r.raise_for_status()
-        events = []
-        for item in r.json():
-            dt_str = item.get("date", "")
-            try:
-                dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
-            except Exception:
+
+    urls = [
+        "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
+        "https://cdn-nfs.faireconomy.media/ff_calendar_thisweek.json",
+    ]
+    last_err = ""
+    for url in urls:
+        try:
+            r = requests.get(
+                url,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                    "Accept": "application/json,text/plain,*/*",
+                },
+                timeout=15,
+            )
+            r.raise_for_status()
+            raw_list = r.json()
+            if not isinstance(raw_list, list):
                 continue
-            ccy = item.get("country", "ALL")
-            events.append({
-                "title": item.get("title", ""),
-                "country": ccy,
-                "flag": FLAG_MAP.get(ccy, "🌐"),
-                "ts_ms": int(dt_obj.timestamp() * 1000),
-                "day_key": dt_obj.strftime("%Y-%m-%d"),
-                "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
-                "impact": item.get("impact", "Low"),
-                "forecast": item.get("forecast") or "-",
-                "actual": item.get("actual") or "-",
-                "previous": item.get("previous") or "-",
-            })
-        events.sort(key=lambda x: x["ts_ms"])
-        res = {"events": events}
-        set_cache("eco_cal", res)
-        return JSONResponse(res)
-    except Exception as e:
-        old = _CACHE.get("eco_cal")
-        if old:
-            return JSONResponse(old["val"])
-        return JSONResponse({"events": [], "error": str(e)}, status_code=502)
+
+            events = []
+            for item in raw_list:
+                dt_str = item.get("date", "")
+                try:
+                    dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
+                except Exception:
+                    continue
+                ccy = (item.get("country") or "ALL").upper()
+                events.append({
+                    "title": item.get("title", ""),
+                    "country": ccy,
+                    "flag": FLAG_MAP.get(ccy, "🌐"),
+                    "ts_ms": int(dt_obj.timestamp() * 1000),
+                    "day_key": dt_obj.strftime("%Y-%m-%d"),
+                    "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
+                    "impact": item.get("impact", "Low"),
+                    "forecast": item.get("forecast") or "-",
+                    "actual": item.get("actual") or "-",
+                    "previous": item.get("previous") or "-",
+                })
+
+            if events:
+                events.sort(key=lambda x: x["ts_ms"])
+                res = {"events": events, "source": url}
+                set_cache("eco_cal", res)
+                return JSONResponse(res)
+        except Exception as e:
+            last_err = f"{url}: {e}"
+
+    old = _CACHE.get("eco_cal")
+    if old and old.get("val", {}).get("events"):
+        return JSONResponse(old["val"])
+    return JSONResponse({"events": [], "error": last_err or "Calendar feed unavailable"}, status_code=200)
 
 
 class EcoAlertConfigReq(BaseModel):
