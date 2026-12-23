@@ -85,7 +85,7 @@
     }
     .calc-footer b { color: #e6edf3; background: #262d3d; padding: 2px 6px; border-radius: 4px; }
 
-    /* Sessions: 暗色系 + 12小时制 (1am ~ 12pm) */
+    /* Sessions: 暗色系 + 12小时制 (1am ~ 12am) */
     .sess-card {
       border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
       margin-bottom: 16px; background: var(--panel); color: var(--text);
@@ -95,9 +95,9 @@
       display: flex; justify-content: space-between; align-items: center; font-weight: 700;
     }
     .sess-ticks {
-      display: grid; grid-template-columns: repeat(12, 1fr);
-      background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 700;
-      padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: center;
+      display: grid; grid-template-columns: repeat(24, 1fr);
+      background: #1e293b; color: #cbd5e1; font-size: 10px; font-weight: 700;
+      padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center;
     }
     .sess-body { position: relative; padding: 12px 10px; background: #131722; }
     .sess-now-line {
@@ -112,7 +112,7 @@
     .sess-bar.open { background: rgba(8,153,129,0.85); color: #fff; }
     .sess-bar.closed { background: #273042; color: #cbd5e1; }
 
-    /* Calendar table (图 3 风格) */
+    /* Calendar table */
     .eco-table th { text-align: left; padding: 10px 12px; color: #cbd5e1; background: #1a202c; }
     .eco-table td { text-align: left; padding: 11px 12px; background: #12161f; vertical-align: middle; }
     .eco-row { cursor: pointer; }
@@ -237,12 +237,14 @@
     <div id="pageEco" class="hidden">
       <div class="sess-card">
         <div class="sess-hdr">
-          <span>Sessions (12H · 1am–12pm Slot)</span>
+          <span>Sessions (12H · 1am–12am)</span>
           <span id="sessClock12">--:--:-- -- MYT</span>
         </div>
         <div class="sess-ticks">
           <span>1am</span><span>2am</span><span>3am</span><span>4am</span><span>5am</span><span>6am</span>
           <span>7am</span><span>8am</span><span>9am</span><span>10am</span><span>11am</span><span>12pm</span>
+          <span>1pm</span><span>2pm</span><span>3pm</span><span>4pm</span><span>5pm</span><span>6pm</span>
+          <span>7pm</span><span>8pm</span><span>9pm</span><span>10pm</span><span>11pm</span><span>12am</span>
         </div>
         <div class="sess-body" id="sessionBox"></div>
       </div>
@@ -271,18 +273,26 @@
 
         <div class="row space-between" style="margin-bottom:12px;">
           <div class="row" id="ecoDayBtns"></div>
-          <div class="row">
-            <label>Impact:
-              <select id="ecoImpactFilter" onchange="renderCalendar()">
-                <option value="ALL">All</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option><option value="Holiday">Holiday</option>
-              </select>
-            </label>
-            <label>Instrument:
+          <div class="row" style="gap:14px;">
+            <div>
+              <div class="muted" style="font-size:11px;font-weight:700;margin-bottom:4px;">Impact</div>
+              <div class="row" style="gap:10px;">
+                <label><input type="checkbox" class="ecoFilterImpact" value="Holiday" checked onchange="renderCalendar()" /> 🏝️ Holidays</label>
+                <label><input type="checkbox" class="ecoFilterImpact" value="Low" checked onchange="renderCalendar()" /> 🟢 Low</label>
+                <label><input type="checkbox" class="ecoFilterImpact" value="Medium" checked onchange="renderCalendar()" /> 🟠 Medium</label>
+                <label><input type="checkbox" class="ecoFilterImpact" value="High" checked onchange="renderCalendar()" /> 🔴 High</label>
+              </div>
+            </div>
+            <div>
+              <div class="muted" style="font-size:11px;font-weight:700;margin-bottom:4px;">Visibility</div>
+              <label><input type="checkbox" id="ecoHidePast" onchange="renderCalendar()" /> Hide past news</label>
+            </div>
+            <div>
+              <div class="muted" style="font-size:11px;font-weight:700;margin-bottom:4px;">Instrument</div>
               <select id="ecoCcyFilter" onchange="renderCalendar()">
                 <option value="ALL">All</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>NZD</option><option>CAD</option><option>CHF</option>
               </select>
-            </label>
-            <label><input type="checkbox" id="ecoHidePast" onchange="renderCalendar()" /> Hide past news</label>
+            </div>
           </div>
         </div>
 
@@ -342,7 +352,6 @@
       }
     }
 
-    // ---------- CSM ----------
     async function loadCSM(force = false) {
       const res = await fetch(`/api/csm?force=${force}`);
       csmData = await res.json();
@@ -378,7 +387,6 @@
     }
     function toggleCsmAuto() { if (csmTimer) { clearInterval(csmTimer); csmTimer = null; } if (document.getElementById("csmAuto").checked) csmTimer = setInterval(() => loadCSM(true), 60000); }
 
-    // ---------- CALCULATOR ----------
     function initCalcPairs() { document.getElementById("calcPair").innerHTML = FOREX_LIST.map(tk => { const p = tk.replace("=X", ""); return `<option value="${p}">${p}</option>`; }).join(""); }
     function onPairChange() { const pair = document.getElementById("calcPair").value; if (rateCache[pair] && Date.now() - rateCache[pair].ts < 60000) applyPairRate(pair, rateCache[pair].data); fetchPairRate(false); }
     function applyPairRate(pair, d) {
@@ -421,7 +429,6 @@
       document.getElementById("ftDriver").textContent = driver === "pct" ? "risk_pct" : (driver === "lots" ? "lots" : "risk_usd"); document.getElementById("ftLots").textContent = lotsStr;
     }
 
-    // ---------- SCREENERS ----------
     function buildScreenerUI(num) {
       const defaultTf = num === 2 ? "30m" : "15m", card = document.getElementById(`screener${num}Card`);
       card.innerHTML = `
@@ -479,7 +486,6 @@
       }));
     }
 
-    // ---------- SESSIONS (暗色系 + 12H 1am~12pm 槽位) ----------
     function fmtLocal12(tz) {
       return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date()).toLowerCase().replace(" ", "");
     }
@@ -490,7 +496,14 @@
       const h = Number(parts.find(p => p.type === "hour").value);
       const m = Number(parts.find(p => p.type === "minute").value);
       const curH = h + m / 60;
-      const slot12 = ((curH - 1 + 12) % 12) / 12 * 100;
+
+      const axisStart = 1.0;
+      const toAxisPct = (hr) => {
+        let shifted = hr - axisStart;
+        if (shifted < 0) shifted += 24;
+        return (shifted / 24) * 100;
+      };
+      const linePct = toAxisPct(curH);
 
       const defs = [
         { name: "Sydney", tz: "Australia/Sydney", start: 5, end: 14 },
@@ -498,16 +511,17 @@
         { name: "London", tz: "Europe/London", start: 16, end: 25 },
         { name: "New York", tz: "America/New_York", start: 21, end: 30 }
       ];
+
       const bars = defs.map(s => {
         const isOpen = (curH >= s.start && curH < s.end) || (curH + 24 >= s.start && curH + 24 < s.end);
-        const s12 = (((s.start % 12) - 1 + 12) % 12) / 12 * 100;
-        const w12 = Math.min(((s.end - s.start) / 12) * 100, 100 - s12);
-        return `<div class="sess-row"><div class="sess-bar ${isOpen ? "open" : "closed"}" style="left:${s12}%;width:${Math.max(w12, 22)}%;">${s.name} ${fmtLocal12(s.tz)} local</div></div>`;
+        const leftPct = toAxisPct(s.start % 24);
+        const spanHours = s.end - s.start;
+        const widthPct = Math.min((spanHours / 24) * 100, 100 - leftPct);
+        return `<div class="sess-row"><div class="sess-bar ${isOpen ? "open" : "closed"}" style="left:${leftPct}%;width:${Math.max(widthPct, 8)}%;">${s.name} ${fmtLocal12(s.tz)} local</div></div>`;
       }).join("");
-      box.innerHTML = `<div class="sess-now-line" style="left:${slot12}%;"></div>${bars}`;
+      box.innerHTML = `<div class="sess-now-line" style="left:${linePct}%;"></div>${bars}`;
     }
 
-    // ---------- ECONOMIC CALENDAR (图 3 风格日期按钮 + 报错提示) ----------
     async function saveEcoAlertConfig() {
       const enabled = document.getElementById("ecoAlertEnabled").checked, webhook_url = document.getElementById("ecoWebhook").value.trim();
       const impacts = Array.from(document.querySelectorAll(".ecoImpactChk:checked")).map(el => el.value);
@@ -544,12 +558,13 @@
     }
     function setEcoDay(d) { selectedEcoDay = d; buildEcoDayButtons(); renderCalendar(); }
     function renderCalendar() {
-      const imp = document.getElementById("ecoImpactFilter").value, ccy = document.getElementById("ecoCcyFilter").value, hidePast = document.getElementById("ecoHidePast").checked;
+      const checkedImpacts = new Set(Array.from(document.querySelectorAll(".ecoFilterImpact:checked")).map(el => el.value));
+      const ccy = document.getElementById("ecoCcyFilter").value, hidePast = document.getElementById("ecoHidePast").checked;
       const nowMs = Date.now(), todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
       const list = ecoEvents.filter(e => {
         if (selectedEcoDay === "TODAY" && e.day_key !== todayKey) return false;
         if (selectedEcoDay !== "TODAY" && selectedEcoDay !== "ALL" && e.day_key !== selectedEcoDay) return false;
-        if (imp !== "ALL" && e.impact !== imp) return false;
+        if (!checkedImpacts.has(e.impact)) return false;
         if (ccy !== "ALL" && e.country !== ccy) return false;
         if (hidePast && e.ts_ms < nowMs) return false;
         return true;
@@ -557,7 +572,7 @@
       const el = document.getElementById("ecoList");
       if (!list.length) {
         const extra = ecoError ? `<div style="margin-top:6px;color:#fb7185;">Feed error: ${ecoError}</div>` : "";
-        el.innerHTML = `<tr><td colspan="6" class="muted" style="padding:16px;">No events returned from feed for this day/filter. Click <b>Refresh Calendar</b> or check Render outbound network.${extra}</td></tr>`;
+        el.innerHTML = `<tr><td colspan="6" class="muted" style="padding:16px;">No events match current filters.${extra}</td></tr>`;
         return;
       }
       el.innerHTML = list.map((e, i) => {
