@@ -1,5 +1,7 @@
 import io
 import json
+import os
+import threading
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -82,17 +84,27 @@ DEFAULT_SHORT_RULES_2 = [
 ]
 
 _CACHE: Dict[str, Any] = {}
+_CACHE_LOCK = threading.Lock()
+_SENT_ECO_ALERTS = set()
+
+_ECO_ALERT_CFG = {
+    "enabled": os.environ.get("ECO_DISCORD_ENABLED", "false").lower() in ("1", "true", "yes", "on"),
+    "webhook_url": os.environ.get("ECO_DISCORD_WEBHOOK", "").strip(),
+    "impacts": ["Holiday", "Low", "Medium", "High"],
+}
 
 
 def get_cache(key: str, ttl: int):
-    entry = _CACHE.get(key)
-    if entry and (time.time() - entry["ts"] < ttl):
-        return entry["val"]
+    with _CACHE_LOCK:
+        entry = _CACHE.get(key)
+        if entry and (time.time() - entry["ts"] < ttl):
+            return entry["val"]
     return None
 
 
 def set_cache(key: str, val: Any):
-    _CACHE[key] = {"ts": time.time(), "val": val}
+    with _CACHE_LOCK:
+        _CACHE[key] = {"ts": time.time(), "val": val}
 
 
 def now_myt() -> datetime:
@@ -109,11 +121,13 @@ def to_myt_df(df: pd.DataFrame) -> pd.DataFrame:
     else:
         out.index = dt_idx.tz_convert(MYT_TZ)
     return out
+
+
 def calc_rsi_series(close, period=14):
     delta = close.diff()
     gain = delta.clip(lower=0).ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
-    return 100 - (100 / (1 + (gain / loss)))
+    return 100 - (100 / (1 + (gain / loss.replace(0, np.nan))))
 
 
 def compute_csm():
@@ -152,20 +166,26 @@ def compute_csm():
                         v = float(r.iloc[-1])
                         tf_scores[base][tf_name].append(v)
                         tf_scores[quote][tf_name].append(100.0 - v)
-                        hist_curves[tf_name][base].append(r.iloc[-bars:])
-                        hist_curves[tf_name][quote].append(100.0 - r.iloc[-bars:])
+                        if len(r) >= bars:
+                            hist_curves[tf_name][base].append(r.iloc[-bars:])
+                            hist_curves[tf_name][quote].append(100.0 - r.iloc[-bars:])
 
-    matrix = {}
-    for c in CURRENCIES:
-        matrix[c] = {tf: round(float(np.mean(tf_scores[c][tf])), 2) if tf_scores[c][tf] else 50.0 for tf in ["M15", "H1", "H4", "D1"]}
+    matrix = {
+        c: {tf: round(float(np.mean(tf_scores[c][tf])), 2) if tf_scores[c][tf] else 50.0 for tf in ["M15", "H1", "H4", "D1"]}
+        for c in CURRENCIES
+    }
 
     curves_out = {}
     for tf in ["M15", "H1", "H4", "D1"]:
-        df_c = pd.DataFrame({c: pd.concat(hist_curves[tf][c], axis=1).mean(axis=1).round(2) for c in CURRENCIES if hist_curves[tf][c]}).dropna()
-        curves_out[tf] = {
-            "timestamps": [ts.strftime("%m-%d %H:%M") for ts in df_c.index],
-            "series": {c: df_c[c].tolist() for c in df_c.columns}
-        }
+        cols = {c: pd.concat(hist_curves[tf][c], axis=1).mean(axis=1).round(2) for c in CURRENCIES if hist_curves[tf][c]}
+        if cols:
+            df_c = pd.DataFrame(cols).dropna()
+            curves_out[tf] = {
+                "timestamps": [ts.strftime("%m-%d %H:%M") for ts in df_c.index],
+                "series": {c: df_c[c].tolist() for c in df_c.columns},
+            }
+        else:
+            curves_out[tf] = {"timestamps": [], "series": {}}
 
     res = {"matrix": matrix, "curves": curves_out, "colors": CURRENCY_COLORS, "updated_at": now_myt().strftime("%H:%M:%S MYT")}
     set_cache("csm_data", res)
@@ -295,6 +315,8 @@ def extract_sym_df(raw, sym, resample_4h=False):
     if resample_4h and not df_s.empty:
         df_s = df_s.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}).dropna()
     return to_myt_df(df_s)
+
+
 def build_csm_discord_snapshot(csm_data, tf_label):
     matrix = csm_data["matrix"]
     curve_obj = csm_data["curves"].get(tf_label, {})
@@ -376,6 +398,96 @@ def render_mpf_candle_png(sym, df_c, tf_label, last_p, mas_to_show, side_tag, sc
     return buf.getvalue()
 
 
+def _push_scan_discord_bg(req_dict, long_res, short_res, slot_str):
+    wh = (req_dict.get("webhook_url") or "").strip()
+    push_mode = req_dict.get("push_mode") or ""
+    if not wh or push_mode not in ("5m", "30m"):
+        return
+    prev_long = set(req_dict.get("prev_sent_long") or [])
+    prev_short = set(req_dict.get("prev_sent_short") or [])
+    to_send_long = long_res if push_mode == "30m" else [x for x in long_res if x["Ticker"] not in prev_long]
+    to_send_short = short_res if push_mode == "30m" else [x for x in short_res if x["Ticker"] not in prev_short]
+    mode_lbl = "30-Min All Matches" if push_mode == "30m" else "5-Min New Matches Only"
+    screener_num = req_dict.get("screener_num", 1)
+    chart_tf = req_dict.get("chart_tf", "15m")
+    csm_tf = req_dict.get("csm_tf", "H1")
+    mas = req_dict.get("mas") or ["EMA 6", "EMA 18", "EMA 20", "EMA 50", "SMA 200"]
+
+    try:
+        csm_d = compute_csm()
+        csm_png = build_csm_discord_snapshot(csm_d, csm_tf)
+    except Exception:
+        csm_png = None
+
+    for side_lbl, items in [("LONG", to_send_long), ("SHORT", to_send_short)]:
+        if not items:
+            continue
+        lines = [f"• **{x['Ticker']}** | Price: `{x['Last Price']}`" for x in items[:15]]
+        try:
+            requests.post(
+                wh,
+                json={"content": f"🚨 **[Screener-{screener_num} · {side_lbl}] {mode_lbl} ({slot_str} MYT) · Chart: `{chart_tf}`:**\n" + "\n".join(lines)},
+                timeout=20,
+            )
+            time.sleep(0.4)
+            if csm_png:
+                requests.post(
+                    wh,
+                    data={"payload_json": json.dumps({"content": f"📊 **Currency Strength Meter ({csm_tf}) · S{screener_num}·{side_lbl} · {slot_str} MYT**"})},
+                    files={"file": ("csm_meter.png", csm_png, "image/png")},
+                    timeout=30,
+                )
+                time.sleep(0.5)
+            raw_chart, n4h_chart = fetch_tf_data([x["Ticker"] for x in items[:15]], chart_tf)
+            for item in items[:15]:
+                sym = item["Ticker"]
+                df_chart = extract_sym_df(raw_chart, sym, n4h_chart)
+                if not df_chart.empty:
+                    lp = round(float(df_chart["Close"].iloc[-1]), 5)
+                    png_chart = render_mpf_candle_png(sym, df_chart, chart_tf, lp, mas, side_lbl, screener_num)
+                    requests.post(
+                        wh,
+                        data={"payload_json": json.dumps({"content": f"🎯 **[S{screener_num}·{side_lbl}] {sym.replace('=X', '')}** | Last: `{lp}` · `{chart_tf}` · {slot_str} MYT"})},
+                        files={"file": (f"{sym.replace('=X', '')}_{chart_tf}.png", png_chart, "image/png")},
+                        timeout=30,
+                    )
+                    time.sleep(0.5)
+        except Exception as e:
+            print(f"[Discord BG Error] {e}")
+
+
+def _eco_alert_loop():
+    while True:
+        try:
+            cfg = _ECO_ALERT_CFG
+            if cfg.get("enabled") and cfg.get("webhook_url"):
+                cached = get_cache("eco_cal", 3600)
+                events = (cached or {}).get("events", [])
+                now_ms = int(now_myt().timestamp() * 1000)
+                allowed_impacts = set(cfg.get("impacts") or [])
+                for ev in events:
+                    if ev.get("impact") not in allowed_impacts:
+                        continue
+                    diff_min = (ev["ts_ms"] - now_ms) / 60000.0
+                    for win in (30, 15, 5):
+                        if (win - 1.2) <= diff_min <= (win + 0.3):
+                            key = f"{ev['ts_ms']}_{ev['country']}_{ev['title']}_{win}"
+                            if key not in _SENT_ECO_ALERTS:
+                                _SENT_ECO_ALERTS.add(key)
+                                msg = (
+                                    f"⏰ **Economic Alert ({win}m left)** {ev['flag']} **{ev['country']}** | "
+                                    f"[{ev['impact']}] **{ev['title']}** @ `{ev['time_12h']} MYT` "
+                                    f"(Fcst: `{ev['forecast']}`, Prev: `{ev['previous']}`)"
+                                )
+                                requests.post(cfg["webhook_url"], json={"content": msg}, timeout=15)
+        except Exception as e:
+            print(f"[Eco Alert Loop Error] {e}")
+        time.sleep(60)
+
+
+threading.Thread(target=_eco_alert_loop, daemon=True).start()
+
+
 class ScanRequest(BaseModel):
     screener_num: int
     long_rules: List[Dict[str, Any]]
@@ -390,6 +502,11 @@ class ScanRequest(BaseModel):
     prev_sent_long: List[str] = []
     prev_sent_short: List[str] = []
     csm_tf: str = "H1"
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True, "time_myt": now_myt().isoformat()}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -409,8 +526,9 @@ async def index(request: Request):
 
 @app.get("/api/csm")
 async def api_csm(force: bool = False):
-    if force and "csm_data" in _CACHE:
-        del _CACHE["csm_data"]
+    if force:
+        with _CACHE_LOCK:
+            _CACHE.pop("csm_data", None)
     return JSONResponse(compute_csm())
 
 
@@ -531,43 +649,11 @@ async def api_scan(req: ScanRequest):
 
     slot_str = now_myt().strftime("%Y-%m-%d %H:%M")
     if req.webhook_url.strip() and req.push_mode in ("5m", "30m"):
-        wh = req.webhook_url.strip()
-        to_send_long = long_res if req.push_mode == "30m" else [x for x in long_res if x["Ticker"] not in set(req.prev_sent_long)]
-        to_send_short = short_res if req.push_mode == "30m" else [x for x in short_res if x["Ticker"] not in set(req.prev_sent_short)]
-        mode_lbl = "30-Min All Matches" if req.push_mode == "30m" else "5-Min New Matches Only"
-        for side_lbl, items in [("LONG", to_send_long), ("SHORT", to_send_short)]:
-            if not items:
-                continue
-            lines = [f"• **{x['Ticker']}** | Price: `{x['Last Price']}`" for x in items[:15]]
-            requests.post(
-                wh,
-                json={"content": f"🚨 **[Screener-{req.screener_num} · {side_lbl}] {mode_lbl} ({slot_str} MYT) · Chart: `{req.chart_tf}`:**\n" + "\n".join(lines)},
-                timeout=20,
-            )
-            time.sleep(0.4)
-            csm_d = compute_csm()
-            csm_png = build_csm_discord_snapshot(csm_d, req.csm_tf)
-            requests.post(
-                wh,
-                data={"payload_json": json.dumps({"content": f"📊 **Currency Strength Meter ({req.csm_tf}) · S{req.screener_num}·{side_lbl} · {slot_str} MYT**"})},
-                files={"file": ("csm_meter.png", csm_png, "image/png")},
-                timeout=30,
-            )
-            time.sleep(0.5)
-            raw_chart, n4h_chart = fetch_tf_data([x["Ticker"] for x in items[:15]], req.chart_tf)
-            for item in items[:15]:
-                sym = item["Ticker"]
-                df_chart = extract_sym_df(raw_chart, sym, n4h_chart)
-                if not df_chart.empty:
-                    lp = round(float(df_chart["Close"].iloc[-1]), 5)
-                    png_chart = render_mpf_candle_png(sym, df_chart, req.chart_tf, lp, req.mas, side_lbl, req.screener_num)
-                    requests.post(
-                        wh,
-                        data={"payload_json": json.dumps({"content": f"🎯 **[S{req.screener_num}·{side_lbl}] {sym.replace('=X', '')}** | Last: `{lp}` · `{req.chart_tf}` · {slot_str} MYT"})},
-                        files={"file": (f"{sym.replace('=X', '')}_{req.chart_tf}.png", png_chart, "image/png")},
-                        timeout=30,
-                    )
-                    time.sleep(0.5)
+        threading.Thread(
+            target=_push_scan_discord_bg,
+            args=(req.model_dump(), long_res, short_res, slot_str),
+            daemon=True,
+        ).start()
 
     return JSONResponse({
         "LONG": long_res,
@@ -582,7 +668,7 @@ async def api_calendar(force: bool = False):
         cached = get_cache("eco_cal", 600)
         if cached:
             return JSONResponse(cached)
-    url = "https://" + "nfs.faireconomy.media" + "/ff_calendar_thisweek.json"
+    url = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
     try:
         r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
         r.raise_for_status()
@@ -617,6 +703,21 @@ async def api_calendar(force: bool = False):
         return JSONResponse({"events": [], "error": str(e)}, status_code=502)
 
 
+class EcoAlertConfigReq(BaseModel):
+    enabled: bool
+    webhook_url: str = ""
+    impacts: List[str] = ["Holiday", "Low", "Medium", "High"]
+
+
+@app.post("/api/calendar/alerts-config")
+async def api_calendar_alerts_config(req: EcoAlertConfigReq):
+    _ECO_ALERT_CFG["enabled"] = req.enabled
+    if req.webhook_url.strip():
+        _ECO_ALERT_CFG["webhook_url"] = req.webhook_url.strip()
+    _ECO_ALERT_CFG["impacts"] = req.impacts
+    return JSONResponse({"ok": True, "config": {**_ECO_ALERT_CFG, "webhook_url": bool(_ECO_ALERT_CFG["webhook_url"])}})
+
+
 class EcoDiscordReq(BaseModel):
     webhook_url: str
     content: str
@@ -627,4 +728,3 @@ async def api_eco_discord(req: EcoDiscordReq):
     if req.webhook_url.strip():
         requests.post(req.webhook_url.strip(), json={"content": req.content}, timeout=15)
     return JSONResponse({"ok": True})
-
