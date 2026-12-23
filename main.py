@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -94,6 +95,18 @@ def get_cache(key: str, ttl_seconds: int) -> Any:
 def set_cache(key: str, val: Any) -> None:
     with _CACHE_LOCK:
         _CACHE[key] = {"ts": time.time(), "val": val}
+
+
+def _clean_calendar_url(raw: str) -> str:
+    s = (raw or "").strip().strip('"').strip("'")
+    m = re.search(r"\((https?://[^)\s]+)\)", s)
+    if m:
+        s = m.group(1)
+    else:
+        m2 = re.search(r"https?://[^\s\]\)>\"']+", s)
+        if m2:
+            s = m2.group(0)
+    return s.strip()
 
 
 def _load_disk_calendar() -> Dict[str, Any] | None:
@@ -419,8 +432,8 @@ async def api_calendar(force: bool = False):
     primary_err = ""
     source_used = ""
 
-    custom_url = os.getenv("ECO_CALENDAR_URL", "").strip()
-    if custom_url:
+    custom_url = _clean_calendar_url(os.getenv("ECO_CALENDAR_URL", ""))
+    if custom_url and "<" not in custom_url and ">" not in custom_url:
         try:
             merged.update(_normalize_events(_fetch_ff_json(custom_url)))
             if merged:
@@ -438,7 +451,6 @@ async def api_calendar(force: bool = False):
             if "429" in str(e):
                 _ECO_BACKOFF_UNTIL = time.time() + 1800
 
-    # 公共镜像/备用 JSON 兜底（当主源 429 或不可达时自动尝试）
     fallback_urls = [
         "https://raw.githubusercontent.com/tehsquetzal/economic-calendar/main/ff_calendar_thisweek.json",
         "https://cdn.jsdelivr.net/gh/tehsquetzal/economic-calendar@main/ff_calendar_thisweek.json",
