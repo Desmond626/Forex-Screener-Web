@@ -579,7 +579,7 @@ async def api_calendar(force: bool = False):
         cached = get_cache("eco_cal", 600)
         if cached:
             return JSONResponse(cached)
-    url = "https://faireconomy.media"
+    url = "https://" + "nfs.faireconomy.media" + "/ff_calendar_thisweek.json"
     try:
         r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
         r.raise_for_status()
