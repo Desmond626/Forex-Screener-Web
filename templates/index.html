@@ -1,1 +1,610 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forex Multi-Timeframe Screener</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://plot.ly"></script>
+  <style>
+    body { background-color: #0e1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card-pos { background: rgba(24, 26, 36, 0.88); border: 1.5px solid rgba(255, 152, 0, 0.48); border-radius: 14px; }
+    .card-s1 { background: rgba(16, 28, 32, 0.78); border: 1.5px solid rgba(8, 153, 129, 0.55); border-radius: 14px; }
+    .card-s2 { background: rgba(20, 24, 42, 0.80); border: 1.5px solid rgba(68, 138, 255, 0.58); border-radius: 14px; }
+    .banner-pos { background: linear-gradient(90deg, rgba(255, 152, 0, 0.22), rgba(28, 30, 42, 0.72)); border-left: 5px solid #FF9800; }
+    .banner-s1 { background: linear-gradient(90deg, rgba(13, 122, 95, 0.24), rgba(24, 34, 48, 0.65)); border-left: 5px solid #089981; }
+    .banner-s2 { background: linear-gradient(90deg, rgba(41, 98, 255, 0.24), rgba(24, 28, 48, 0.65)); border-left: 5px solid #448AFF; }
+    input, select { background: #1e222d; border: 1px solid #30363d; color: #e6edf3; border-radius: 6px; padding: 6px 10px; font-size: 13.5px; }
+    input:focus, select:focus { outline: none; border-color: #448AFF; }
+    .ps-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px 10px; text-align: right; font-family: monospace; font-weight: 700; min-height: 36px; }
+  </style>
+</head>
+<body class="p-4 md:p-6 max-w-[1600px] mx-auto">
+
+  <!-- Top Navigation -->
+  <div class="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-gray-800">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-bold">📊 Forex Multi-Timeframe Screener</h1>
+      <p class="text-xs text-gray-400 mt-1">Live Currency Strength Meter (M15/H1/H4/D1) · Position Size Calculator · Dual Long & Short Screeners · Live Sessions & Economic Calendar · Timezone: MYT (UTC+8)</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="tab-tools" onclick="switchPage('tools')" class="px-4 py-2 rounded-lg font-semibold bg-rose-600 text-white">🛠️ Tools</button>
+      <button id="tab-cal" onclick="switchPage('calendar')" class="px-4 py-2 rounded-lg font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700">📅 Economic Calendar</button>
+    </div>
+  </div>
+
+  <!-- ==================== TOOLS PAGE ==================== -->
+  <div id="page-tools" class="mt-5 space-y-6">
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h2 class="text-xl font-bold">⚡ Currency Strength Meter (M15 · H1 · H4 · D1) <span id="csm-time" class="text-xs font-normal text-gray-400 ml-2"></span></h2>
+        <div class="flex items-center gap-4">
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" id="csm-auto-refresh" onchange="toggleCsmAuto()" />
+            <span>🔴 Live Auto-Refresh (60s)</span>
+          </label>
+          <button onclick="loadCSM(true)" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm font-medium border border-gray-700">🔄 Refresh Now</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 bg-[#131722] p-3 rounded-xl border border-gray-800">
+          <div class="text-sm font-semibold mb-2">Strength Matrix (0 - 100)</div>
+          <table class="w-full text-center text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#1e222d] text-gray-300">
+                <th class="py-2 border border-gray-800">Currency</th>
+                <th class="py-2 border border-gray-800">M15</th>
+                <th class="py-2 border border-gray-800">H1</th>
+                <th class="py-2 border border-gray-800">H4</th>
+                <th class="py-2 border border-gray-800">D1</th>
+              </tr>
+            </thead>
+            <tbody id="csm-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="lg:col-span-8 bg-[#131722] p-3 rounded-xl border border-gray-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold">Currency Relative Strength Curve (0 - 100) · MYT</span>
+            <div class="flex gap-3 text-sm">
+              <label><input type="radio" name="csm_tf" value="M15" onchange="renderCsmChart()"> M15</label>
+              <label><input type="radio" name="csm_tf" value="H1" checked onchange="renderCsmChart()"> H1</label>
+              <label><input type="radio" name="csm_tf" value="H4" onchange="renderCsmChart()"> H4</label>
+              <label><input type="radio" name="csm_tf" value="D1" onchange="renderCsmChart()"> D1</label>
+            </div>
+          </div>
+          <div id="csm-plotly" style="height: 325px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Position Size Calculator -->
+    <div class="card-pos p-4 md:p-5">
+      <div class="banner-pos px-4 py-2.5 rounded-lg mb-4">
+        <h3 class="text-lg font-bold">🧮 Position Size Calculator (Auto Reverse Calculation)</h3>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-3">
+          <div class="grid grid-cols-12 gap-3 items-end">
+            <div class="col-span-7">
+              <label class="block text-xs text-gray-400 mb-1">Currency Pair</label>
+              <select id="ps-pair" class="w-full" onchange="onPsPairChange()"></select>
+            </div>
+            <div class="col-span-5">
+              <div id="ps-dir-badge" class="rounded-lg py-2 px-3 text-center text-sm font-bold bg-gray-800 border border-gray-700 text-gray-400">—</div>
+            </div>
+          </div>
+          <div><label class="block text-xs text-gray-400 mb-1">Entry Price</label><input id="ps-entry" type="text" class="w-full" oninput="recalcPositionSize()" /></div>
+          <div><label class="block text-xs text-gray-400 mb-1">Stop-Loss Price</label><input id="ps-sl" type="text" class="w-full" oninput="recalcPositionSize()" /></div>
+          <div><label class="block text-xs text-gray-400 mb-1">Target Price / Take Profit (Optional)</label><input id="ps-tp" type="text" placeholder="Leave blank if no TP" class="w-full" oninput="recalcPositionSize()" /></div>
+          <div><label class="block text-xs text-gray-400 mb-1">Account Equity (Capital, USD)</label><input id="ps-equity" type="text" placeholder="Optional e.g., 10000" class="w-full" oninput="recalcPositionSize()" /></div>
+        </div>
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="grid grid-cols-12 gap-3 text-xs font-bold text-gray-400 text-center">
+            <div class="col-span-4 text-left">Field</div><div class="col-span-4">Input</div><div class="col-span-4">Result</div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 items-center">
+            <div class="col-span-4 text-sm font-semibold text-gray-300">Risk, %:</div>
+            <input id="ps-risk-pct" class="col-span-4" placeholder="e.g., 1.00" oninput="setPsMode('risk_pct')" />
+            <div id="res-risk-pct" class="col-span-4 ps-box">-</div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 items-center">
+            <div class="col-span-4 text-sm font-semibold text-gray-300">Risk, USD:</div>
+            <input id="ps-risk-usd" class="col-span-4" value="50" oninput="setPsMode('risk_usd')" />
+            <div id="res-risk-usd" class="col-span-4 ps-box">-</div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 items-center">
+            <div class="col-span-4 text-sm font-semibold text-gray-300">Reward, USD:</div>
+            <div id="res-reward-in" class="col-span-4 ps-box">-</div>
+            <div id="res-reward-out" class="col-span-4 ps-box">-</div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 items-center">
+            <div class="col-span-4 text-sm font-semibold text-gray-300">Reward / Risk:</div>
+            <div class="col-span-4 text-center text-gray-500">—</div>
+            <div id="res-rr" class="col-span-4 ps-box">-</div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 items-center">
+            <div class="col-span-4 text-sm font-semibold text-gray-300">Position size (Lots):</div>
+            <input id="ps-lots" class="col-span-4" placeholder="Reverse calc" oninput="setPsMode('lots')" />
+            <div id="res-lots" class="col-span-4 ps-box border-amber-500 text-amber-300">-</div>
+          </div>
+        </div>
+      </div>
+      <div id="ps-caption" class="text-xs text-gray-400 mt-3"></div>
+    </div>
+
+    <div id="screener-1-container"></div>
+    <div id="screener-2-container"></div>
+  </div>
+  <!-- ==================== CALENDAR PAGE ==================== -->
+  <div id="page-calendar" class="hidden mt-5 space-y-5">
+    <div class="border border-gray-500 rounded overflow-hidden bg-[#f4f6f9] text-gray-900">
+      <div class="bg-[#35507d] text-white font-bold px-4 py-2 flex justify-between items-center">
+        <span class="text-lg">Sessions</span>
+        <span id="myt-clock" class="text-sm font-normal"></span>
+      </div>
+      <div class="bg-[#758ab0] text-white flex justify-between px-3 py-1 text-xs font-semibold">
+        <span>7am</span><span>9am</span><span>11am</span><span>1pm</span><span>3pm</span><span>5pm</span>
+        <span>7pm</span><span>9pm</span><span>11pm</span><span>1am</span><span>3am</span><span>5am</span>
+      </div>
+      <div class="relative py-4 min-h-[185px] bg-[#f4f6f9]">
+        <div id="sessions-now-line" class="absolute top-0 bottom-0 w-1 bg-green-400 z-10"></div>
+        <div id="sessions-rows" class="space-y-2 relative z-20"></div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <h2 id="cal-header" class="text-xl font-bold">📅 Economic Calendar (MYT)</h2>
+      <button onclick="loadCalendar(true)" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm border border-gray-700">🔄 Refresh Calendar</button>
+    </div>
+
+    <details class="bg-[#161b22] border border-gray-800 rounded-xl p-3">
+      <summary class="cursor-pointer font-semibold text-sm">🔔 Send to Discord (30 / 15 / 5 min before news)</summary>
+      <div class="mt-3 space-y-3">
+        <div class="flex flex-wrap gap-4 items-center">
+          <input id="eco-webhook" type="password" placeholder="Discord Webhook URL" class="flex-1 min-w-[260px]" />
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="eco-auto-on"> 🔔 Enable Auto Alerts</label>
+        </div>
+        <div class="flex flex-wrap gap-5 text-sm">
+          <label><input type="checkbox" id="eco-d-hol"> 🏝️ Holiday</label>
+          <label><input type="checkbox" id="eco-d-low"> 🟢 Low</label>
+          <label><input type="checkbox" id="eco-d-med" checked> 🟠 Medium</label>
+          <label><input type="checkbox" id="eco-d-high" checked> 🔴 High</label>
+        </div>
+      </div>
+    </details>
+
+    <div id="cal-day-buttons" class="flex flex-wrap gap-2"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-[#161b22] p-3 rounded-xl border border-gray-800 items-center">
+      <div class="md:col-span-6 flex flex-wrap gap-4 text-sm">
+        <span class="font-bold">Impact:</span>
+        <label><input type="checkbox" id="f-hol" checked onchange="renderCalendarRows()"> 🏝️ Holidays</label>
+        <label><input type="checkbox" id="f-low" checked onchange="renderCalendarRows()"> 🟢 Low</label>
+        <label><input type="checkbox" id="f-med" checked onchange="renderCalendarRows()"> 🟠 Medium</label>
+        <label><input type="checkbox" id="f-high" checked onchange="renderCalendarRows()"> 🔴 High</label>
+      </div>
+      <div class="md:col-span-3 text-sm">
+        <label><input type="checkbox" id="f-hide-past" onchange="renderCalendarRows()"> Hide past news</label>
+      </div>
+      <div class="md:col-span-3 flex items-center gap-2 text-sm">
+        <span>Instrument:</span>
+        <select id="f-ccy" class="flex-1" onchange="renderCalendarRows()"><option value="All">All</option></select>
+      </div>
+    </div>
+
+    <div class="bg-[#131722] rounded-xl border border-gray-800 overflow-hidden">
+      <div class="grid grid-cols-12 gap-2 px-4 py-3 bg-[#1e222d] text-gray-400 text-xs font-bold border-b border-gray-800">
+        <div class="col-span-4">Description</div>
+        <div class="col-span-2">Instrument</div>
+        <div class="col-span-3">Date / Countdown (12H MYT)</div>
+        <div class="col-span-1">Forecast</div>
+        <div class="col-span-1">Actual</div>
+        <div class="col-span-1">Previous</div>
+      </div>
+      <div id="cal-rows-body" class="divide-y divide-gray-800"></div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_LONG_1 = {{ default_long_1 | safe }};
+const DEFAULT_SHORT_1 = {{ default_short_1 | safe }};
+const DEFAULT_LONG_2 = {{ default_long_2 | safe }};
+const DEFAULT_SHORT_2 = {{ default_short_2 | safe }};
+const FOREX_LIST = {{ forex_list | safe }};
+const CLEAN_PAIRS = FOREX_LIST.map(p => p.replace("=X", ""));
+
+const TF_OPTS = ["15m", "30m", "1h", "4h", "1d", "1wk"];
+const IND_OPTS = ["Price (Close)", "EMA", "SMA", "RSI"];
+const OP_OPTS = [
+  ">", "<", "Crosses Above", "Crosses Below",
+  "Price Support On (Bounce / Touch)", "Previously Tested Support",
+  "Support on EMA 6 / EMA 18", "Support on EMA 20",
+  "Rejected by Resistance", "Previously Tested Resistance",
+  "Rejected on EMA 6 / EMA 18", "Rejected on EMA 20"
+];
+const LEVEL_OPS = new Set([
+  "Price Support On (Bounce / Touch)", "Previously Tested Support",
+  "Support on EMA 6 / EMA 18", "Support on EMA 20",
+  "Rejected by Resistance", "Previously Tested Resistance",
+  "Rejected on EMA 6 / EMA 18", "Rejected on EMA 20"
+]);
+const CHART_TFS = ["15m", "30m", "1h", "4h", "1d"];
+const MA_LIST = ["EMA 6", "EMA 18", "EMA 20", "EMA 50", "SMA 200"];
+
+let csmCache = null, csmTimer = null, psMode = "risk_usd", psQToUsd = 1.0;
+
+function switchPage(page) {
+  document.getElementById("page-tools").classList.toggle("hidden", page !== "tools");
+  document.getElementById("page-calendar").classList.toggle("hidden", page !== "calendar");
+  document.getElementById("tab-tools").className = page === "tools" ? "px-4 py-2 rounded-lg font-semibold bg-rose-600 text-white" : "px-4 py-2 rounded-lg font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700";
+  document.getElementById("tab-cal").className = page === "calendar" ? "px-4 py-2 rounded-lg font-semibold bg-rose-600 text-white" : "px-4 py-2 rounded-lg font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700";
+  if (page === "calendar") { updateSessions(); loadCalendar(false); }
+}
+
+async function loadCSM(force = false) {
+  const res = await fetch(`/api/csm?force=${force}`);
+  csmCache = await res.json();
+  document.getElementById("csm-time").textContent = `Updated: ${csmCache.updated_at}`;
+  const tbody = document.getElementById("csm-table-body");
+  tbody.innerHTML = "";
+  Object.entries(csmCache.matrix).forEach(([ccy, scores]) => {
+    const tr = document.createElement("tr");
+    let tds = `<td class="py-1.5 font-bold bg-[#1e222d] border border-gray-800">${ccy}</td>`;
+    ["M15", "H1", "H4", "D1"].forEach(tf => {
+      const v = scores[tf];
+      const bg = v >= 60 ? "#0d7a5f" : (v >= 52 ? "#8c9e2a" : (v >= 45 ? "#c28e1d" : "#b81d38"));
+      tds += `<td class="py-1.5 font-bold text-white border border-gray-800" style="background:${bg}">${v.toFixed(2)}</td>`;
+    });
+    tr.innerHTML = tds;
+    tbody.appendChild(tr);
+  });
+  renderCsmChart();
+}
+
+function renderCsmChart() {
+  if (!csmCache) return;
+  const tf = document.querySelector('input[name="csm_tf"]:checked').value;
+  const curveObj = csmCache.curves[tf];
+  if (!curveObj) return;
+  const traces = [], annotations = [];
+  const entries = Object.entries(curveObj.series).map(([c, vals]) => [c, vals[vals.length - 1], vals]).sort((a, b) => b[1] - a[1]);
+  let prevY = 999;
+  entries.forEach(([c, lastVal, vals]) => {
+    const clr = csmCache.colors[c] || "#fff";
+    const adjY = Math.min(lastVal, prevY - 2.6);
+    prevY = adjY;
+    traces.push({ x: curveObj.timestamps, y: vals, mode: "lines", name: `${c} ${lastVal.toFixed(2)}`, line: { color: clr, width: 2.2 } });
+    annotations.push({ xref: "paper", x: 1.01, y: adjY, text: `<b>${c} ${lastVal.toFixed(2)}</b>`, showarrow: false, xanchor: "left", font: { color: clr, size: 12 } });
+  });
+  Plotly.newPlot("csm-plotly", traces, {
+    margin: { l: 35, r: 85, t: 10, b: 30 },
+    xaxis: { showgrid: true, gridcolor: "rgba(255,255,255,0.08)", nticks: 8 },
+    yaxis: { range:, showgrid: true, gridcolor: "rgba(255,255,255,0.08)" },
+    showlegend: false, plot_bgcolor: "#131722", paper_bgcolor: "#131722", font: { color: "#D1D4DC" }, hovermode: "x unified", annotations
+  }, { responsive: true });
+}
+
+function toggleCsmAuto() {
+  if (csmTimer) clearInterval(csmTimer);
+  if (document.getElementById("csm-auto-refresh").checked) csmTimer = setInterval(() => loadCSM(true), 60000);
+}
+function initPositionSizer() {
+  const sel = document.getElementById("ps-pair");
+  CLEAN_PAIRS.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p; opt.textContent = p;
+    if (p === "USDJPY") opt.selected = true;
+    sel.appendChild(opt);
+  });
+  onPsPairChange();
+}
+
+async function onPsPairChange() {
+  const pair = document.getElementById("ps-pair").value;
+  const res = await fetch(`/api/pair-rate?pair=${pair}`);
+  const data = await res.json();
+  psQToUsd = data.q_to_usd || 1.0;
+  if (data.price) {
+    const isJpy = pair.endsWith("JPY");
+    const pip = isJpy ? 0.01 : 0.0001;
+    const dec = isJpy ? 3 : 5;
+    document.getElementById("ps-entry").value = data.price.toFixed(dec);
+    document.getElementById("ps-sl").value = (data.price - 30 * pip).toFixed(dec);
+  }
+  recalcPositionSize();
+}
+
+function setPsMode(m) { psMode = m; recalcPositionSize(); }
+function parseNum(id) {
+  const v = document.getElementById(id).value.replace(/,/g, "").trim();
+  if (!v) return null;
+  const n = Number(v);
+  return isNaN(n) ? null : n;
+}
+
+function recalcPositionSize() {
+  const pair = document.getElementById("ps-pair").value;
+  const entry = parseNum("ps-entry"), sl = parseNum("ps-sl"), tp = parseNum("ps-tp"), equity = parseNum("ps-equity");
+  const riskPctIn = parseNum("ps-risk-pct"), riskUsdIn = parseNum("ps-risk-usd"), lotsIn = parseNum("ps-lots");
+  const badge = document.getElementById("ps-dir-badge");
+  let dir = "-";
+  if (entry !== null && sl !== null) {
+    if (entry > sl) {
+      dir = "Long";
+      badge.className = "rounded-lg py-2 px-3 text-center text-sm font-bold bg-emerald-900/40 border border-emerald-500 text-emerald-300";
+      badge.textContent = "🟢 Auto: LONG";
+    } else if (entry < sl) {
+      dir = "Short";
+      badge.className = "rounded-lg py-2 px-3 text-center text-sm font-bold bg-rose-900/40 border border-rose-500 text-rose-300";
+      badge.textContent = "🔴 Auto: SHORT";
+    } else {
+      badge.className = "rounded-lg py-2 px-3 text-center text-sm font-bold bg-gray-800 border border-gray-700 text-gray-400";
+      badge.textContent = "—";
+    }
+  }
+  const pipSize = pair.endsWith("JPY") ? 0.01 : 0.0001;
+  const slDist = (entry !== null && sl !== null && Math.abs(entry - sl) > 0) ? Math.abs(entry - sl) : null;
+  const tpDist = (entry !== null && tp !== null && Math.abs(tp - entry) > 0) ? Math.abs(tp - entry) : null;
+  const riskPerLotUsd = (slDist !== null && psQToUsd > 0) ? (100000 * slDist * psQToUsd) : null;
+  const rewardPerLotUsd = (tpDist !== null && psQToUsd > 0) ? (100000 * tpDist * psQToUsd) : null;
+
+  let resPct = null, resUsd = null, resLots = null, resReward = null, resRR = null;
+  if (psMode === "lots" && lotsIn !== null && riskPerLotUsd) {
+    resLots = lotsIn; resUsd = resLots * riskPerLotUsd;
+    resPct = (equity && equity > 0) ? (resUsd / equity * 100) : null;
+  } else if (psMode === "risk_pct" && riskPctIn !== null && equity && equity > 0 && riskPerLotUsd) {
+    resPct = riskPctIn; resUsd = equity * (resPct / 100); resLots = resUsd / riskPerLotUsd;
+  } else if (psMode === "risk_usd" && riskUsdIn !== null && riskPerLotUsd) {
+    resUsd = riskUsdIn; resLots = resUsd / riskPerLotUsd;
+    resPct = (equity && equity > 0) ? (resUsd / equity * 100) : null;
+  }
+  if (resLots !== null && rewardPerLotUsd !== null) {
+    resReward = resLots * rewardPerLotUsd;
+    if (resUsd && resUsd > 0) resRR = resReward / resUsd;
+  }
+
+  document.getElementById("res-risk-pct").textContent = resPct !== null ? `${resPct.toFixed(2)}%` : "-";
+  document.getElementById("res-risk-usd").textContent = resUsd !== null ? resUsd.toFixed(2) : "-";
+  document.getElementById("res-reward-in").textContent = resReward !== null ? resReward.toFixed(2) : "-";
+  document.getElementById("res-reward-out").textContent = resReward !== null ? resReward.toFixed(2) : "-";
+  document.getElementById("res-rr").textContent = resRR !== null ? resRR.toFixed(2) : "-";
+  document.getElementById("res-lots").textContent = resLots !== null ? resLots.toFixed(2) : "-";
+
+  if (slDist !== null && riskPerLotUsd) {
+    const slPips = slDist / pipSize, pipVal = 100000 * pipSize * psQToUsd;
+    document.getElementById("ps-caption").innerHTML = `📏 <b>${pair} (${dir})</b> · SL Distance: <code>${slPips.toFixed(1)} pips</code> · Pip Value / 1.00 Lot: <code>$${pipVal.toFixed(4)}</code>` + (resLots !== null ? ` · Calculated Lots: <b class="text-amber-300">${resLots.toFixed(2)}</b>` : "");
+  } else {
+    document.getElementById("ps-caption").textContent = "ℹ️ Enter valid Entry Price and Stop-Loss Price to calculate position size.";
+  }
+}
+
+const screenerStates = {};
+function createScreener(num, defLong, defShort) {
+  const key = `s${num}`;
+  const savedLong = JSON.parse(localStorage.getItem(`${key}_saved_long`) || "null") || JSON.parse(JSON.stringify(defLong));
+  const savedShort = JSON.parse(localStorage.getItem(`${key}_saved_short`) || "null") || JSON.parse(JSON.stringify(defShort));
+  screenerStates[num] = {
+    num, activeSide: "LONG", savedLong, savedShort,
+    rules: JSON.parse(JSON.stringify(savedLong)),
+    chartTf: num === 2 ? "30m" : "15m", mas: [...MA_LIST],
+    results: null, sentLong: [], sentShort: [], slot5m: "", slot30m: "",
+    feedback: "Ready · Default LONG Setup loaded"
+  };
+  renderScreenerUI(num);
+}
+
+function renderScreenerUI(num) {
+  const st = screenerStates[num];
+  const container = document.getElementById(`screener-${num}-container`);
+  const cardCls = num === 1 ? "card-s1" : "card-s2";
+  const bannerCls = num === 1 ? "banner-s1" : "banner-s2";
+  container.innerHTML = `
+    <div class="${cardCls} p-4 md:p-5 space-y-4">
+      <div class="${bannerCls} px-4 py-2.5 rounded-lg"><h3 class="text-lg font-bold">🎛️ Multi-Timeframe Custom Indicator Screener - ${num}</h3></div>
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs font-semibold">
+        <button onclick="sLoadSide(${num}, 'LONG')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">🟢 Load LONG</button>
+        <button onclick="sLoadSide(${num}, 'SHORT')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">🔴 Load SHORT</button>
+        <button onclick="sResetDefault(${num}, 'LONG')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">↺ Default LONG</button>
+        <button onclick="sResetDefault(${num}, 'SHORT')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">↺ Default SHORT</button>
+        <button onclick="sSaveSide(${num}, 'LONG')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">💾 Save LONG Setup</button>
+        <button onclick="sSaveSide(${num}, 'SHORT')" class="py-2 px-3 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700">💾 Save SHORT Setup</button>
+      </div>
+      <div class="bg-blue-950/50 border border-blue-800/60 text-blue-200 text-xs px-4 py-2.5 rounded-lg">
+        <b>Screener-${num} Mode:</b> ${st.activeSide === "LONG" ? "🟢 LONG" : "🔴 SHORT"} &nbsp;|&nbsp;
+        <b>Saved LONG Rules:</b> ${st.savedLong.length} &nbsp;|&nbsp; <b>Saved SHORT Rules:</b> ${st.savedShort.length} &nbsp;|&nbsp; <b>Last Action:</b> ${st.feedback}
+      </div>
+      <div><label class="block text-xs text-gray-400 mb-1">Extra Forex Tickers (comma-separated)</label><input id="s${num}-custom" type="text" placeholder="e.g., EURUSD=X, GBPJPY=X" class="w-full" /></div>
+      <div class="flex gap-2">
+        <button onclick="sAddRule(${num})" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold border border-gray-700">➕ Add Condition Rule</button>
+        <button onclick="sClearRules(${num})" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded text-xs font-semibold border border-gray-700">🗑️ Clear All Rules</button>
+      </div>
+      <div id="s${num}-rules-list" class="space-y-2"></div>
+      <div><label class="block text-xs text-gray-400 mb-1">🔔 Discord Webhook URL (Optional Manual/Web Alert)</label><input id="s${num}-webhook" type="password" class="w-full" /></div>
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+          <label><input type="checkbox" id="s${num}-chk-long" checked> LONG</label>
+          <label><input type="checkbox" id="s${num}-chk-short" checked> SHORT</label>
+          <label><input type="checkbox" id="s${num}-auto-5m"> 🔔 Send to Discord every 5 min (New Matches Only)</label>
+          <label><input type="checkbox" id="s${num}-auto-30m"> 🕒 Send to Discord every 30 min (All Matches)</label>
+        </div>
+        <button id="s${num}-scan-btn" onclick="runScreenerScan(${num}, '')" class="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-sm">🚀 Run Scan (28 Forex Pairs)</button>
+      </div>
+      <div id="s${num}-results-area"></div>
+    </div>`;
+  renderRuleRows(num);
+  if (st.results) renderScanResults(num);
+}
+function renderRuleRows(num) {
+  const st = screenerStates[num];
+  const listDiv = document.getElementById(`s${num}-rules-list`);
+  listDiv.innerHTML = "";
+  st.rules.forEach((r, idx) => {
+    const isLevel = LEVEL_OPS.has(r.op);
+    const row = document.createElement("div");
+    row.className = "grid grid-cols-12 gap-2 items-center";
+    row.innerHTML = `
+      <select class="col-span-2 md:col-span-1" onchange="sUpdateRule(${num},${idx},'tf',this.value)">${TF_OPTS.map(t => `<option value="${t}" ${r.tf === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <select class="col-span-4 md:col-span-2" onchange="sUpdateRule(${num},${idx},'left_ind',this.value)">${IND_OPTS.map(i => `<option value="${i}" ${r.left_ind === i ? "selected" : ""}>${i}</option>`).join("")}</select>
+      <input type="number" class="col-span-2 md:col-span-1" value="${r.left_period}" onchange="sUpdateRule(${num},${idx},'left_period',Number(this.value))" />
+      <select class="col-span-4 md:col-span-3" onchange="sUpdateRule(${num},${idx},'op',this.value)">${OP_OPTS.map(o => `<option value="${o}" ${r.op === o ? "selected" : ""}>${o}</option>`).join("")}</select>
+      ${isLevel ? `<input disabled value="Level/MA" class="col-span-4 md:col-span-2 opacity-60" />` : `<select class="col-span-4 md:col-span-2" onchange="sUpdateRule(${num},${idx},'right_mode',this.value)"><option value="Indicator" ${r.right_mode === "Indicator" ? "selected" : ""}>Indicator</option><option value="Fixed Value" ${r.right_mode === "Fixed Value" ? "selected" : ""}>Fixed Value</option></select>`}
+      ${(isLevel || r.right_mode === "Indicator")
+        ? `<select class="col-span-4 md:col-span-1" onchange="sUpdateRule(${num},${idx},'right_ind',this.value)">${IND_OPTS.map(i => `<option value="${i}" ${r.right_ind === i ? "selected" : ""}>${i}</option>`).join("")}</select><input type="number" class="col-span-3 md:col-span-1" value="${r.right_period}" onchange="sUpdateRule(${num},${idx},'right_period',Number(this.value))" />`
+        : `<input type="number" step="any" class="col-span-7 md:col-span-2" value="${r.fixed_val}" onchange="sUpdateRule(${num},${idx},'fixed_val',Number(this.value))" />`}
+      <button onclick="sDelRule(${num},${idx})" class="col-span-1 py-1.5 bg-gray-800 hover:bg-rose-800 rounded text-xs">❌</button>`;
+    listDiv.appendChild(row);
+  });
+}
+
+function sUpdateRule(num, idx, field, val) { screenerStates[num].rules[idx][field] = val; renderRuleRows(num); }
+function sAddRule(num) { screenerStates[num].rules.push({ tf: "30m", left_ind: "Price (Close)", left_period: 1, op: "Support on EMA 20", right_mode: "Indicator", right_ind: "EMA", right_period: 20, fixed_val: 0 }); renderRuleRows(num); }
+function sDelRule(num, idx) { screenerStates[num].rules.splice(idx, 1); renderRuleRows(num); }
+function sClearRules(num) { screenerStates[num].rules = []; renderRuleRows(num); }
+function sLoadSide(num, side) { const st = screenerStates[num]; st.activeSide = side; st.rules = JSON.parse(JSON.stringify(side === "LONG" ? st.savedLong : st.savedShort)); st.feedback = `✅ Loaded ${side} Setup`; renderScreenerUI(num); }
+function sResetDefault(num, side) {
+  const st = screenerStates[num], def = num === 1 ? (side === "LONG" ? DEFAULT_LONG_1 : DEFAULT_SHORT_1) : (side === "LONG" ? DEFAULT_LONG_2 : DEFAULT_SHORT_2);
+  if (side === "LONG") st.savedLong = JSON.parse(JSON.stringify(def)); else st.savedShort = JSON.parse(JSON.stringify(def));
+  localStorage.setItem(`s${num}_saved_${side.toLowerCase()}`, JSON.stringify(def));
+  st.activeSide = side; st.rules = JSON.parse(JSON.stringify(def)); st.feedback = `↺ Restored Default ${side}`; renderScreenerUI(num);
+}
+function sSaveSide(num, side) {
+  const st = screenerStates[num];
+  if (side === "LONG") st.savedLong = JSON.parse(JSON.stringify(st.rules)); else st.savedShort = JSON.parse(JSON.stringify(st.rules));
+  localStorage.setItem(`s${num}_saved_${side.toLowerCase()}`, JSON.stringify(st.rules));
+  st.activeSide = side; st.feedback = `💾 Saved ${side} Setup`; renderScreenerUI(num);
+}
+
+async function runScreenerScan(num, pushMode = "") {
+  const st = screenerStates[num], btn = document.getElementById(`s${num}-scan-btn`);
+  btn.textContent = "⏳ Scanning..."; btn.disabled = true;
+  const runLong = document.getElementById(`s${num}-chk-long`).checked, runShort = document.getElementById(`s${num}-chk-short`).checked;
+  const payload = {
+    screener_num: num, long_rules: st.savedLong, short_rules: st.savedShort, run_long: runLong, run_short: runShort,
+    custom_tickers: document.getElementById(`s${num}-custom`).value, chart_tf: st.chartTf, mas: st.mas,
+    webhook_url: document.getElementById(`s${num}-webhook`).value, push_mode: pushMode,
+    prev_sent_long: st.sentLong, prev_sent_short: st.sentShort, csm_tf: document.querySelector('input[name="csm_tf"]:checked').value
+  };
+  try {
+    const res = await fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    st.results = { ...data, runLong, runShort };
+    st.sentLong = data.LONG.map(x => x.Ticker); st.sentShort = data.SHORT.map(x => x.Ticker);
+    renderScanResults(num);
+  } finally { btn.textContent = "🚀 Run Scan (28 Forex Pairs)"; btn.disabled = false; }
+}
+
+async function renderScanResults(num) {
+  const st = screenerStates[num], area = document.getElementById(`s${num}-results-area`);
+  if (!st.results) return;
+  const { LONG, SHORT, runLong, runShort } = st.results;
+  area.innerHTML = `
+    <div class="border-t border-gray-700 pt-4 mt-4 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3 text-sm"><span class="font-bold text-gray-300">Chart Timeframe:</span>${CHART_TFS.map(tf => `<label><input type="radio" name="s${num}_ctf" value="${tf}" ${st.chartTf === tf ? "checked" : ""} onchange="screenerStates[${num}].chartTf='${tf}';renderScanResults(${num})"> ${tf}</label>`).join("")}</div>
+        <div class="flex flex-wrap items-center gap-3 text-xs"><span class="font-bold text-gray-300">Moving Averages:</span>${MA_LIST.map(m => `<label class="bg-gray-800 px-2 py-1 rounded"><input type="checkbox" ${st.mas.includes(m) ? "checked" : ""} onchange="toggleChartMa(${num},'${m}',this.checked)"> ${m}</label>`).join("")}</div>
+      </div>
+      <div class="grid grid-cols-1 ${(runLong && runShort) ? "lg:grid-cols-2" : ""} gap-6 border-t border-gray-700 pt-4">
+        ${runLong ? `<div><h4 class="text-emerald-400 font-bold mb-3">🟢 Screener-${num} LONG (${LONG.length})</h4><div id="s${num}-long-charts" class="space-y-4"></div></div>` : ""}
+        ${runShort ? `<div><h4 class="text-rose-400 font-bold mb-3">🔴 Screener-${num} SHORT (${SHORT.length})</h4><div id="s${num}-short-charts" class="space-y-4"></div></div>` : ""}
+      </div>
+    </div>`;
+  if (runLong) drawSideCharts(num, "LONG", LONG, `s${num}-long-charts`);
+  if (runShort) drawSideCharts(num, "SHORT", SHORT, `s${num}-short-charts`);
+}
+
+function toggleChartMa(num, ma, checked) {
+  const st = screenerStates[num];
+  if (checked && !st.mas.includes(ma)) st.mas.push(ma);
+  if (!checked) st.mas = st.mas.filter(x => x !== ma);
+  renderScanResults(num);
+}
+
+async function drawSideCharts(num, side, items, containerId) {
+  const st = screenerStates[num], div = document.getElementById(containerId);
+  if (!items.length) { div.innerHTML = `<div class="text-xs text-gray-400 bg-gray-800/60 p-3 rounded">No ${side} charts.</div>`; return; }
+  for (const item of items.slice(0, 12)) {
+    const box = document.createElement("div"); box.id = `chart-${num}-${side}-${item.Ticker.replace("=X", "")}`; box.style.height = "350px"; div.appendChild(box);
+    const d = await (await fetch(`/api/chart?ticker=${encodeURIComponent(item.Ticker)}&tf=${st.chartTf}`)).json();
+    if (d.error) continue;
+    const traces = [{ type: "candlestick", x: d.timestamps, open: d.open, high: d.high, low: d.low, close: d.close, increasing: { line: { color: "#089981" } }, decreasing: { line: { color: "#F23645" } } }];
+    const maCfg = { "EMA 6": [d.ema6, "#00E5FF"], "EMA 18": [d.ema18, "#2962FF"], "EMA 20": [d.ema20, "#AB47BC"], "EMA 50": [d.ema50, "#FF9800"], "SMA 200": [d.sma200, "#FFFFFF"] };
+    st.mas.forEach(m => { if (maCfg[m]) traces.push({ x: d.timestamps, y: maCfg[m][0], mode: "lines", name: m, line: { color: maCfg[m][1], width: 1.4 } }); });
+    Plotly.newPlot(box.id, traces, {
+      title: { text: `[S${num}·${side}] ${item.Ticker.replace("=X", "")} · ${st.chartTf} (Last: ${d.last_price}) · MYT`, font: { size: 14 } },
+      xaxis: { rangeslider: { visible: false }, type: "category", nticks: 7, gridcolor: "rgba(255,255,255,0.06)" },
+      yaxis: { side: "right", gridcolor: "rgba(255,255,255,0.06)" }, plot_bgcolor: "#131722", paper_bgcolor: "#131722", font: { color: "#D1D4DC" },
+      margin: { l: 15, r: 55, t: 40, b: 25 }, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: d.last_price, y1: d.last_price, line: { color: "#F23645", width: 1, dash: "dot" } }]
+    }, { responsive: true });
+  }
+}
+
+let calEvents = [], selectedDayKey = ""; const sentEcoKeys = new Set();
+function getMytParts() {
+  const now = new Date(), fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const p = Object.fromEntries(fmt.formatToParts(now).map(x => [x.type, x.value]));
+  return { dayKey: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), minute: Number(p.minute), second: Number(p.second), clockText: now.toLocaleTimeString("en-US", { timeZone: "Asia/Kuala_Lumpur" }) + " MYT" };
+}
+function updateSessions() {
+  const m = getMytParts(); document.getElementById("myt-clock").textContent = m.clockText;
+  const nowH = m.hour + m.minute / 60 + m.second / 3600;
+  document.getElementById("sessions-now-line").style.left = `${(((nowH - 6 + 24) % 24) / 24) * 100}%`;
+  const sessions = [
+    { name: "Sydney", tz: "Australia/Sydney", start: 6, end: 15 },
+    { name: "Tokyo", tz: "Asia/Tokyo", start: 8, end: 17 },
+    { name: "London", tz: "Europe/London", start: 16, end: 25 },
+    { name: "New York", tz: "America/New_York", start: 21, end: 30 }
+  ];
+  document.getElementById("sessions-rows").innerHTML = sessions.map(s => {
+    const isOpen = (s.start <= nowH && nowH < s.end) || (s.end > 24 && nowH < s.end - 24);
+    const localT = new Date().toLocaleTimeString("en-US", { timeZone: s.tz, hour: "numeric", minute: "2-digit" }).toLowerCase() + " local";
+    const leftP = (((s.start - 6 + 24) % 24) / 24) * 100;
+    const widthP = Math.min(100 - leftP, ((s.end - s.start) / 24) * 100);
+    const cls = isOpen ? "bg-[#77d477] text-white border-[#63bd63]" : "bg-[#cfd6e3] text-gray-900 border-[#a7b4c9]";
+    return `<div class="relative h-8"><div class="absolute top-0 h-7 flex items-center justify-center text-sm rounded border ${cls}" style="left:${leftP}%;width:${widthP}%"><b>${s.name}</b>&nbsp;&nbsp;${localT}</div></div>`;
+  }).join("");
+}
+
+async function loadCalendar(force = false) {
+  const m = getMytParts();
+  if (!selectedDayKey) selectedDayKey = m.dayKey;
+  document.getElementById("cal-header").textContent = `📅 Economic Calendar · ${m.dayKey} (MYT)`;
+  const res = await fetch(`/api/calendar?force=${force}`);
+  const data = await res.json();
+  calEvents = data.events || [];
+  const ccys = ["All", ...new Set(calEvents.map(e => e.country).filter(Boolean))].sort();
+  const sel = document.getElementById("f-ccy"), prev = sel.value;
+  sel.innerHTML = ccys.map(c => `<option value="${c}" ${c === prev ? "selected" : ""}>${c}</option>`).join("");
+  const days = [...new Set(calEvents.map(e => e.day_key))].slice(0, 6);
+  document.getElementById("cal-day-buttons").innerHTML = `<button onclick="selectedDayKey='${m.dayKey}';loadCalendar(false)" class="py-1.5 px-3 rounded text-xs font-bold ${selectedDayKey === m.dayKey ? "bg-rose-600 text-white" : "bg-gray-800 text-gray-300"}">📍 Today</button>` + days.map(dk => `<button onclick="selectedDayKey='${dk}';loadCalendar(false)" class="py-1.5 px-3 rounded text-xs font-bold ${selectedDayKey === dk ? "bg-rose-600 text-white" : "bg-gray-800 text-gray-300"}">${dk}</button>`).join("");
+  renderCalendarRows();
+}
+
+function renderCalendarRows() {
+  const allowed = new Set(["hol","low","med","high"].filter(k => document.getElementById(`f-${k}`).checked).map(k => ({hol:"holiday",low:"low",med:"medium",high:"high"}[k])));
+  const hidePast = document.getElementById("f-hide-past").checked, ccy = document.getElementById("f-ccy").value, nowMs = Date.now();
+  const filtered = calEvents.filter(e => e.day_key === selectedDayKey && allowed.has((e.impact || "low").toLowerCase()) && (ccy === "All" || e.country === ccy) && (!hidePast || e.ts_ms > nowMs));
+  const body = document.getElementById("cal-rows-body");
+  if (!filtered.length) { body.innerHTML = `<div class="p-6 text-center text-sm text-gray-400">该筛选条件下暂无新闻事件。</div>`; return; }
+  body.innerHTML = filtered.map(e => `<div class="grid grid-cols-12 gap-2 px-4 py-3 text-sm items-center ${e.ts_ms <= nowMs ? "opacity-45" : ""}"><div class="col-span-4 font-semibold">${e.title}</div><div class="col-span-2 font-bold">${e.flag} ${e.country}</div><div class="col-span-3"><div class="font-bold">${e.time_12h}</div><div class="eco-cd text-xs font-mono text-blue-400" data-ts="${e.ts_ms}"></div></div><div class="col-span-1">${e.forecast}</div><div class="col-span-1 font-bold text-cyan-400">${e.actual}</div><div class="col-span-1">${e.previous}</div></div>`).join("");
+}
+
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll(".eco-cd").forEach(el => {
+    const diff = Math.floor((Number(el.getAttribute("data-ts")) - now) / 1000);
+    el.textContent = diff <= 0 ? "Expired" : `⏱ ${String(Math.floor(diff/3600)).padStart(2,"0")}:${String(Math.floor((diff%3600)/60)).padStart(2,"0")}:${String(diff%60).padStart(2,"0")}`;
+  });
+  if (!document.getElementById("page-calendar").classList.contains("hidden")) updateSessions();
+}, 1000);
+
+loadCSM(false);
+initPositionSizer();
+createScreener(1, DEFAULT_LONG_1, DEFAULT_SHORT_1);
+createScreener(2, DEFAULT_LONG_2, DEFAULT_SHORT_2);
+</script>
+</body>
+</html>
+
 
