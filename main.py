@@ -2,7 +2,7 @@ import json
 import os
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 from zoneinfo import ZoneInfo
 
@@ -78,7 +78,6 @@ _ECO_ALERT_CFG: Dict[str, Any] = {
     "webhook_url": "",
     "impacts": ["Holiday", "Low", "Medium", "High"],
 }
-_SENT_ALERTS = set()
 
 
 def get_cache(key: str, ttl_seconds: int) -> Any:
@@ -255,7 +254,7 @@ def compute_csm() -> Dict[str, Any]:
         timestamps: List[str] = []
 
         sample_idx = None
-        for tk, df in data.items():
+        for _, df in data.items():
             if len(df) >= 25:
                 sample_idx = df.index[-24:]
                 break
@@ -314,17 +313,15 @@ def compute_csm() -> Dict[str, Any]:
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "default_long_1": json.dumps(DEFAULT_LONG_1),
-            "default_short_1": json.dumps(DEFAULT_SHORT_1),
-            "default_long_2": json.dumps(DEFAULT_LONG_2),
-            "default_short_2": json.dumps(DEFAULT_SHORT_2),
-            "forex_list": json.dumps(FOREX_LIST),
-        },
-    )
+    context = {
+        "request": request,
+        "default_long_1": json.dumps(DEFAULT_LONG_1),
+        "default_short_1": json.dumps(DEFAULT_SHORT_1),
+        "default_long_2": json.dumps(DEFAULT_LONG_2),
+        "default_short_2": json.dumps(DEFAULT_SHORT_2),
+        "forex_list": json.dumps(FOREX_LIST),
+    }
+    return templates.TemplateResponse(request=request, name="index.html", context=context)
 
 
 @app.get("/api/csm")
