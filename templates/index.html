@@ -17,6 +17,9 @@
       --red: #f23645;
       --orange: #ff9800;
       --blue: #2962ff;
+      --field-bg: #e9eef5;
+      --field-text: #0f172a;
+      --field-border: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
@@ -41,148 +44,146 @@
     }
     .title { font-size: 18px; font-weight: 700; }
     .nav-btns { display: flex; gap: 8px; align-items: center; }
-    button, select, input {
+    button {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 6px 11px;
       font-size: 12px;
+      cursor: pointer;
+      font-weight: 600;
     }
-    button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: #58a6ff; }
     button.active { background: var(--blue); border-color: var(--blue); }
     button.primary { background: var(--green); border-color: var(--green); color: #fff; }
-    .container { max-width: 1480px; margin: 0 auto; padding: 14px; }
+
+    /* 3) 浅色系输入框与下拉框，告别和背景融为一体的深色格子 */
+    select, input[type="text"], input[type="number"], input[type="password"] {
+      background: var(--field-bg);
+      color: var(--field-text);
+      border: 1px solid var(--field-border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    select:focus, input:focus {
+      outline: 2px solid #38bdf8;
+      border-color: #0284c7;
+      background: #ffffff;
+    }
+    input[type="checkbox"], input[type="radio"] { accent-color: #f23645; }
+
+    .container { max-width: 1560px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 16px;
       margin-bottom: 16px;
     }
-    .card.orange { border: 2px solid var(--orange); }
+    .card.orange {
+      border: 2px solid var(--orange);
+      background: linear-gradient(180deg, rgba(255,152,0,0.08) 0%, var(--panel) 58px);
+    }
     .card.green { border: 2px solid var(--green); }
     .card.blue { border: 2px solid var(--blue); }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .space-between { justify-content: space-between; }
-    .grid-csm { display: grid; grid-template-columns: 1.05fr 1.95fr; gap: 14px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 980px) { .grid-csm, .grid-2 { grid-template-columns: 1fr; } }
+    .grid-csm { display: grid; grid-template-columns: 1.05fr 2.15fr; gap: 14px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) { .grid-csm, .grid-2 { grid-template-columns: 1fr; } }
+
     table { width: 100%; border-collapse: collapse; }
     th, td {
       border: 1px solid var(--border);
-      padding: 7px 6px;
+      padding: 7px 8px;
       text-align: center;
       font-size: 12px;
     }
     th { background: var(--panel-2); color: var(--muted); }
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-weight: 700;
-      font-size: 11px;
-    }
-    .b-long { background: rgba(8,153,129,0.2); color: #26a69a; }
-    .b-short { background: rgba(242,54,69,0.2); color: #ff5252; }
-    .rule-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-      background: var(--panel-2);
-      padding: 6px;
-      border-radius: 6px;
-      margin-bottom: 6px;
-    }
-    .charts-split {
+
+    /* 2) Streamlit 风格仓位计算器 */
+    .calc-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.05fr 1.35fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .calc-grid { grid-template-columns: 1fr; } }
+    .calc-label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+    .calc-input { width: 100%; padding: 9px 11px; font-size: 13px; }
+    .dir-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 13px;
+      background: rgba(8,153,129,0.22); color: #34d399; border: 1px solid #089981;
+    }
+    .dir-pill.short {
+      background: rgba(242,54,69,0.22); color: #fb7185; border-color: #f23645;
+    }
+    .calc-table th { text-align: left; padding: 9px 12px; font-size: 13px; color: #e6edf3; }
+    .calc-table td { padding: 7px 10px; text-align: left; background: #12161f; }
+    .calc-res {
+      background: #1a202c;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 8px 12px;
+      text-align: right;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .calc-res.lots-hi {
+      border-color: var(--orange);
+      color: #fbbf24;
+      background: rgba(255,152,0,0.12);
+    }
+    .calc-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
       gap: 14px;
-      margin-top: 10px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 980px) { .charts-split { grid-template-columns: 1fr; } }
-    .chart-box {
-      background: #131722;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
-      margin-bottom: 10px;
-    }
-    .hidden { display: none !important; }
-    .session-wrap {
-      background: #102542;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 14px;
-      position: relative;
+    .calc-footer b { color: #e6edf3; background: #262d3d; padding: 2px 6px; border-radius: 4px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px; }
+    .b-long { background: rgba(8,153,129,0.22); color: #34d399; }
+    .b-short { background: rgba(242,54,69,0.22); color: #fb7185; }
+    .rule-row {
+      display: flex; gap: 6px; flex-wrap: nowrap; align-items: center;
+      background: var(--panel-2); padding: 6px; border-radius: 6px; margin-bottom: 6px;
       overflow-x: auto;
     }
-    .session-bar-row {
-      display: grid;
-      grid-template-columns: 95px 1fr;
-      align-items: center;
-      margin: 6px 0;
+    .rule-row .period-in { width: 58px; flex: 0 0 58px; }
+    .rule-row .tf-sel { width: 70px; flex: 0 0 70px; }
+    .rule-row .ind-sel { width: 112px; flex: 0 0 112px; }
+    .rule-row .op-sel { width: 175px; flex: 0 0 175px; }
+
+    .charts-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 980px) { .charts-split { grid-template-columns: 1fr; } }
+    .chart-box {
+      background: #131722; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; margin-bottom: 10px;
     }
-    .session-track {
-      height: 22px;
-      background: #233b5d;
-      border-radius: 4px;
-      position: relative;
-    }
-    .session-active {
-      position: absolute;
-      top: 0; bottom: 0;
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: #0b1622;
-    }
-    .eco-item {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin-bottom: 6px;
-      background: var(--panel-2);
-      overflow: hidden;
-    }
-    .eco-head {
-      display: grid;
-      grid-template-columns: 120px 70px 60px 1fr 130px;
-      gap: 8px;
-      align-items: center;
-      padding: 9px 10px;
-      cursor: pointer;
-    }
-    .eco-body {
-      display: none;
-      padding: 10px;
-      border-top: 1px solid var(--border);
-      background: #131722;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .hidden { display: none !important; }
+    .session-wrap { background: #102542; border-radius: 8px; padding: 12px; margin-bottom: 14px; overflow-x: auto; }
+    .session-bar-row { display: grid; grid-template-columns: 95px 1fr; align-items: center; margin: 6px 0; }
+    .session-track { height: 22px; background: #233b5d; border-radius: 4px; position: relative; }
+    .session-active { position: absolute; top: 0; bottom: 0; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+    .eco-item { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; background: var(--panel-2); overflow: hidden; }
+    .eco-head { display: grid; grid-template-columns: 120px 70px 60px 1fr 130px; gap: 8px; align-items: center; padding: 9px 10px; cursor: pointer; }
+    .eco-body { display: none; padding: 10px; border-top: 1px solid var(--border); background: #131722; font-size: 12px; color: var(--muted); }
     .eco-item.open .eco-body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
     .impact-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
     .impact-bars span { width: 4px; background: #3b4252; display: inline-block; border-radius: 1px; }
     .impact-low .b1 { background: #26a69a; height: 6px; }
     .impact-med .b1, .impact-med .b2 { background: #ff9800; }
     .impact-high .b1, .impact-high .b2, .impact-high .b3 { background: #f23645; }
-    .toast {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      background: #1f6feb;
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-weight: 600;
-      z-index: 999;
-      display: none;
-    }
+    .toast { position: fixed; right: 18px; bottom: 18px; background: #1f6feb; color: #fff; padding: 10px 14px; border-radius: 8px; font-weight: 600; z-index: 999; display: none; }
     details summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
     .muted { color: var(--muted); }
   </style>
@@ -200,12 +201,11 @@
   </div>
 
   <div class="container">
-    <!-- PAGE 1: TOOLS -->
     <div id="pageTools">
       <!-- CSM -->
       <div class="card">
         <div class="row space-between" style="margin-bottom:10px;">
-          <div style="font-size:15px;font-weight:700;">Currency Strength Meter (M15 · H1 · H4 · D1)</div>
+          <div style="font-size:16px;font-weight:700;">Currency Strength Meter (M15 · H1 · H4 · D1)</div>
           <div class="row">
             <label><input type="checkbox" id="csmAuto" onchange="toggleCsmAuto()" /> Live Auto-Refresh (60s)</label>
             <button onclick="loadCSM(true)">Refresh Now</button>
@@ -214,6 +214,7 @@
         </div>
         <div class="grid-csm">
           <div>
+            <div class="muted" style="font-weight:700;margin-bottom:6px;">Strength Matrix (0 - 100)</div>
             <table id="csmTable">
               <thead><tr><th>Currency</th><th>M15</th><th>H1</th><th>H4</th><th>D1</th></tr></thead>
               <tbody></tbody>
@@ -221,7 +222,7 @@
           </div>
           <div>
             <div class="row space-between" style="margin-bottom:6px;">
-              <span class="muted">Currency Relative Strength Curve</span>
+              <span class="muted" style="font-weight:700;">Currency Relative Strength Curve (0 - 100) · MYT</span>
               <div class="row">
                 <label><input type="radio" name="csmTf" value="M15" onchange="renderCsmCurve()" /> M15</label>
                 <label><input type="radio" name="csmTf" value="H1" checked onchange="renderCsmCurve()" /> H1</label>
@@ -229,64 +230,96 @@
                 <label><input type="radio" name="csmTf" value="D1" onchange="renderCsmCurve()" /> D1</label>
               </div>
             </div>
-            <div id="csmPlot" style="height:290px;"></div>
+            <div id="csmPlot" style="height:330px;"></div>
           </div>
         </div>
       </div>
 
-      <!-- POSITION SIZE CALCULATOR -->
+      <!-- 2) POSITION SIZE CALCULATOR (Streamlit 风格) -->
       <div class="card orange">
-        <div class="row space-between" style="margin-bottom:10px;">
-          <div style="font-size:15px;font-weight:700;color:var(--orange);">Position Size Calculator</div>
-          <div class="muted" id="calcDirBadge">Direction: --</div>
+        <div class="row space-between" style="margin-bottom:14px;">
+          <div style="font-size:17px;font-weight:700;color:#fbbf24;">Position Size Calculator (Auto Reverse Calculation)</div>
+          <span class="muted" id="calcRateInfo"></span>
         </div>
-        <div class="grid-2">
+        <div class="calc-grid">
           <div>
-            <div class="row" style="margin-bottom:8px;">
-              <label>Pair:
-                <select id="calcPair" onchange="fetchPairRate()"></select>
-              </label>
-              <button onclick="fetchPairRate()">Live Price</button>
-              <span class="muted" id="calcRateInfo"></span>
+            <div class="row" style="align-items:flex-end;margin-bottom:10px;">
+              <div style="flex:1;min-width:160px;">
+                <label class="calc-label">Currency Pair</label>
+                <select id="calcPair" class="calc-input" onchange="fetchPairRate()"></select>
+              </div>
+              <div id="calcDirBadge" class="dir-pill">● Auto: LONG</div>
+              <button onclick="fetchPairRate()" style="padding:9px 12px;">Live Price</button>
             </div>
-            <div class="row" style="margin-bottom:8px;">
-              <label>Entry: <input type="number" step="0.00001" id="calcEntry" oninput="recalcFrom('pct')" style="width:110px;" /></label>
-              <label>Stop-Loss: <input type="number" step="0.00001" id="calcSL" oninput="recalcFrom('pct')" style="width:110px;" /></label>
-              <label>TP (opt): <input type="number" step="0.00001" id="calcTP" oninput="recalcFrom('pct')" style="width:110px;" /></label>
+
+            <div style="margin-bottom:10px;">
+              <label class="calc-label">Entry Price</label>
+              <input type="number" step="0.00001" id="calcEntry" class="calc-input" oninput="recalcFrom('usd')" />
             </div>
-            <div class="row">
-              <label>Account Equity (USD): <input type="number" id="calcEquity" value="10000" oninput="recalcFrom('pct')" style="width:120px;" /></label>
+            <div style="margin-bottom:10px;">
+              <label class="calc-label">Stop-Loss Price</label>
+              <input type="number" step="0.00001" id="calcSL" class="calc-input" oninput="recalcFrom('usd')" />
+            </div>
+            <div style="margin-bottom:10px;">
+              <label class="calc-label">Target Price / Take Profit (Optional)</label>
+              <input type="number" step="0.00001" id="calcTP" class="calc-input" placeholder="Leave blank if no TP" oninput="recalcFrom(calcDriver)" />
+            </div>
+            <div>
+              <label class="calc-label">Account Equity (Capital, USD)</label>
+              <input type="number" id="calcEquity" class="calc-input" placeholder="Optional e.g., 10000" oninput="recalcFrom('pct')" />
             </div>
           </div>
+
           <div>
-            <table>
-              <thead><tr><th>Input Driver</th><th>Value</th><th>Calculated</th></tr></thead>
+            <table class="calc-table">
+              <thead>
+                <tr>
+                  <th style="width:36%;">Field</th>
+                  <th style="width:32%;">Input</th>
+                  <th style="width:32%;">Result</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr>
-                  <td>Risk, %</td>
-                  <td><input type="number" step="0.1" id="calcRiskPct" value="1.0" oninput="recalcFrom('pct')" style="width:90px;" /></td>
-                  <td id="outStopPips">SL: -- pips</td>
+                  <td>Risk, %:</td>
+                  <td><input type="number" step="0.01" id="calcRiskPct" class="calc-input" placeholder="e.g., 1.00" oninput="recalcFrom('pct')" /></td>
+                  <td><div class="calc-res" id="resRiskPct">-</div></td>
                 </tr>
                 <tr>
-                  <td>Risk, USD</td>
-                  <td><input type="number" step="1" id="calcRiskUsd" value="100" oninput="recalcFrom('usd')" style="width:90px;" /></td>
-                  <td id="outPipVal">Pip/Lot: --</td>
+                  <td>Risk, USD:</td>
+                  <td><input type="number" step="1" id="calcRiskUsd" class="calc-input" value="50" oninput="recalcFrom('usd')" /></td>
+                  <td><div class="calc-res" id="resRiskUsd">50.00</div></td>
                 </tr>
                 <tr>
-                  <td>Position size (Lots)</td>
-                  <td><input type="number" step="0.01" id="calcLots" value="0.33" oninput="recalcFrom('lots')" style="width:90px;" /></td>
-                  <td id="outRR">R/R: --</td>
+                  <td>Reward, USD:</td>
+                  <td><input type="number" step="1" id="calcRewardUsd" class="calc-input" placeholder="-" oninput="recalcFrom('reward')" /></td>
+                  <td><div class="calc-res" id="resRewardUsd">-</div></td>
+                </tr>
+                <tr>
+                  <td>Reward / Risk:</td>
+                  <td><div class="calc-res" style="text-align:center;color:var(--muted);" id="inpRR">—</div></td>
+                  <td><div class="calc-res" id="resRR">-</div></td>
+                </tr>
+                <tr>
+                  <td>Position size (Lots):</td>
+                  <td><input type="number" step="0.01" id="calcLots" class="calc-input" placeholder="Reverse calc" oninput="recalcFrom('lots')" /></td>
+                  <td><div class="calc-res lots-hi" id="resLots">0.00</div></td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
+        <div class="calc-footer" id="calcFooter">
+          <span>Pair: <b id="ftPair">--</b></span>
+          <span>SL Distance: <b id="ftSl">-- pips</b></span>
+          <span>Pip Value / 1.00 Lot: <b id="ftPip">--</b></span>
+          <span>Active Driver: <b id="ftDriver">risk_usd</b></span>
+          <span>Calculated Lots: <b id="ftLots">0.00</b></span>
+        </div>
       </div>
 
-      <!-- SCREENER 1 -->
+      <!-- SCREENER 1 & 2 -->
       <div class="card green" id="screener1Card"></div>
-
-      <!-- SCREENER 2 -->
       <div class="card blue" id="screener2Card"></div>
     </div>
 
@@ -304,7 +337,6 @@
           <button onclick="loadCalendar(true)">Refresh Calendar</button>
         </div>
 
-        <!-- DISCORD ALERTS CONFIG (connected to /api/calendar/alerts-config) -->
         <details class="card" style="background:var(--panel-2);margin-bottom:12px;">
           <summary>Discord Auto-Alert Settings (30m / 15m / 5m before release)</summary>
           <div class="row" style="margin-top:8px;">
@@ -345,7 +377,6 @@
             <label><input type="checkbox" id="ecoHidePast" onchange="renderCalendar()" /> Hide past news</label>
           </div>
         </div>
-
         <div id="ecoList"></div>
       </div>
     </div>
@@ -373,6 +404,7 @@
     let csmData = null;
     let csmTimer = null;
     let calcQToUsd = 1.0;
+    let calcDriver = "usd";
     let ecoEvents = [];
     let selectedEcoDay = "TODAY";
 
@@ -413,7 +445,7 @@
       }
     }
 
-    // ---------- CSM ----------
+    // ---------- 1) CSM (补齐右侧标签 + 清理 X 轴刻度) ----------
     async function loadCSM(force = false) {
       const res = await fetch(`/api/csm?force=${force}`);
       csmData = await res.json();
@@ -440,20 +472,57 @@
       const tf = document.querySelector('input[name="csmTf"]:checked').value;
       const obj = csmData.curves[tf];
       if (!obj || !obj.series) return;
+
+      const ts = obj.timestamps || [];
       const traces = Object.keys(obj.series).map(c => ({
-        x: obj.timestamps,
+        x: ts,
         y: obj.series[c],
         name: c,
         mode: "lines",
         line: { color: csmData.colors[c] || "#fff", width: 2 }
       }));
+
+      // 右侧防重叠标签（类似 Streamlit 红圈部分）
+      const lastVals = Object.keys(obj.series)
+        .map(c => ({ c, v: obj.series[c][obj.series[c].length - 1], clr: csmData.colors[c] || "#fff" }))
+        .filter(x => typeof x.v === "number")
+        .sort((a, b) => b.v - a.v);
+
+      let prevY = 999;
+      const annotations = lastVals.map(item => {
+        const yPos = Math.min(item.v, prevY - 3.6);
+        prevY = yPos;
+        return {
+          x: ts[ts.length - 1],
+          y: yPos,
+          xref: "x",
+          yref: "y",
+          xshift: 10,
+          text: `${item.c} ${item.v.toFixed(2)}`,
+          showarrow: false,
+          xanchor: "left",
+          font: { color: item.clr, size: 11, weight: 700 }
+        };
+      });
+
+      const tickVals = [];
+      const step = Math.max(1, Math.floor(ts.length / 7));
+      for (let i = 0; i < ts.length; i += step) tickVals.push(ts[i]);
+
       Plotly.newPlot("csmPlot", traces, {
-        paper_bgcolor: "#131722", plot_bgcolor: "#131722",
-        margin: { l: 38, r: 16, t: 12, b: 36 },
+        paper_bgcolor: "#131722",
+        plot_bgcolor: "#131722",
+        margin: { l: 42, r: 96, t: 10, b: 44 },
         font: { color: "#d1d4dc", size: 11 },
-        xaxis: { gridcolor: "#2a2e39" },
+        xaxis: {
+          type: "category",
+          tickvals: tickVals,
+          tickangle: 0,
+          gridcolor: "#2a2e39"
+        },
         yaxis: { range: [20, 80], gridcolor: "#2a2e39" },
-        legend: { orientation: "h", y: 1.15 }
+        legend: { orientation: "h", y: 1.13 },
+        annotations
       }, { responsive: true });
     }
 
@@ -464,7 +533,7 @@
       }
     }
 
-    // ---------- CALCULATOR ----------
+    // ---------- 2) CALCULATOR ----------
     function initCalcPairs() {
       const sel = document.getElementById("calcPair");
       FOREX_LIST.forEach(tk => {
@@ -481,15 +550,18 @@
       const d = await res.json();
       if (d.price) {
         calcQToUsd = d.q_to_usd || 1.0;
-        const pipSize = pair.includes("JPY") ? 0.01 : 0.0001;
-        document.getElementById("calcEntry").value = d.price.toFixed(pair.includes("JPY") ? 3 : 5);
-        document.getElementById("calcSL").value = (d.price - 30 * pipSize).toFixed(pair.includes("JPY") ? 3 : 5);
+        const isJpy = pair.includes("JPY");
+        const pipSize = isJpy ? 0.01 : 0.0001;
+        const dec = isJpy ? 3 : 5;
+        document.getElementById("calcEntry").value = d.price.toFixed(dec);
+        document.getElementById("calcSL").value = (d.price - 30 * pipSize).toFixed(dec);
         document.getElementById("calcRateInfo").textContent = `Quote→USD: ${calcQToUsd.toFixed(5)}`;
-        recalcFrom("pct");
+        recalcFrom(calcDriver);
       }
     }
 
     function recalcFrom(driver) {
+      calcDriver = driver;
       const pair = document.getElementById("calcPair").value;
       const pipSize = pair.includes("JPY") ? 0.01 : 0.0001;
       const entry = parseFloat(document.getElementById("calcEntry").value) || 0;
@@ -499,47 +571,70 @@
       if (!entry || !sl || entry === sl) return;
 
       const isLong = entry > sl;
-      document.getElementById("calcDirBadge").textContent = "Direction: " + (isLong ? "LONG" : "SHORT");
+      const badge = document.getElementById("calcDirBadge");
+      badge.textContent = isLong ? "● Auto: LONG" : "● Auto: SHORT";
+      badge.classList.toggle("short", !isLong);
+
       const slPips = Math.abs(entry - sl) / pipSize;
       const pipValPerLot = (pipSize * 100000) * calcQToUsd;
 
-      let pct = parseFloat(document.getElementById("calcRiskPct").value) || 0;
-      let usd = parseFloat(document.getElementById("calcRiskUsd").value) || 0;
-      let lots = parseFloat(document.getElementById("calcLots").value) || 0;
+      let pct = parseFloat(document.getElementById("calcRiskPct").value);
+      let usd = parseFloat(document.getElementById("calcRiskUsd").value);
+      let lots = parseFloat(document.getElementById("calcLots").value);
+      let rewardUsd = parseFloat(document.getElementById("calcRewardUsd").value);
 
-      if (driver === "pct") {
+      if (driver === "pct" && !isNaN(pct) && eq > 0) {
         usd = eq * (pct / 100);
         lots = usd / (slPips * pipValPerLot);
         document.getElementById("calcRiskUsd").value = usd.toFixed(2);
         document.getElementById("calcLots").value = lots.toFixed(2);
-      } else if (driver === "usd") {
-        pct = eq > 0 ? (usd / eq) * 100 : 0;
+      } else if (driver === "usd" && !isNaN(usd)) {
         lots = usd / (slPips * pipValPerLot);
-        document.getElementById("calcRiskPct").value = pct.toFixed(2);
+        pct = eq > 0 ? (usd / eq) * 100 : NaN;
         document.getElementById("calcLots").value = lots.toFixed(2);
-      } else if (driver === "lots") {
+        if (!isNaN(pct)) document.getElementById("calcRiskPct").value = pct.toFixed(2);
+      } else if (driver === "lots" && !isNaN(lots)) {
         usd = lots * slPips * pipValPerLot;
-        pct = eq > 0 ? (usd / eq) * 100 : 0;
+        pct = eq > 0 ? (usd / eq) * 100 : NaN;
         document.getElementById("calcRiskUsd").value = usd.toFixed(2);
-        document.getElementById("calcRiskPct").value = pct.toFixed(2);
+        if (!isNaN(pct)) document.getElementById("calcRiskPct").value = pct.toFixed(2);
       }
 
-      document.getElementById("outStopPips").textContent = `SL: ${slPips.toFixed(1)} pips`;
-      document.getElementById("outPipVal").textContent = `Pip/Lot: $${pipValPerLot.toFixed(2)}`;
+      document.getElementById("resRiskPct").textContent = (eq > 0 && !isNaN(pct)) ? `${pct.toFixed(2)}%` : "-";
+      document.getElementById("resRiskUsd").textContent = !isNaN(usd) ? usd.toFixed(2) : "-";
+      document.getElementById("calcRewardUsd").placeholder = (!isNaN(usd) && tp > 0) ? (usd * (Math.abs(tp - entry) / Math.abs(entry - sl))).toFixed(2) : "-";
+
+      let rrText = "-";
       if (tp > 0) {
         const rr = Math.abs(tp - entry) / Math.abs(entry - sl);
-        document.getElementById("outRR").textContent = `R/R: 1:${rr.toFixed(2)}`;
+        rrText = `1 : ${rr.toFixed(2)}`;
+        document.getElementById("inpRR").textContent = rr.toFixed(2);
+        document.getElementById("resRewardUsd").textContent = !isNaN(usd) ? (usd * rr).toFixed(2) : "-";
+      } else if (!isNaN(rewardUsd) && !isNaN(usd) && usd > 0) {
+        const rr = rewardUsd / usd;
+        rrText = `1 : ${rr.toFixed(2)}`;
+        document.getElementById("resRewardUsd").textContent = rewardUsd.toFixed(2);
       } else {
-        document.getElementById("outRR").textContent = `R/R: --`;
+        document.getElementById("resRewardUsd").textContent = "-";
       }
+      document.getElementById("resRR").textContent = rrText;
+
+      const lotsStr = !isNaN(lots) ? lots.toFixed(2) : "0.00";
+      document.getElementById("resLots").textContent = lotsStr;
+      document.getElementById("ftPair").textContent = `${pair} (${isLong ? "Long" : "Short"})`;
+      document.getElementById("ftSl").textContent = `${slPips.toFixed(1)} pips`;
+      document.getElementById("ftPip").textContent = `$${pipValPerLot.toFixed(4)}`;
+      document.getElementById("ftDriver").textContent = driver === "pct" ? "risk_pct" : (driver === "lots" ? "lots" : "risk_usd");
+      document.getElementById("ftLots").textContent = lotsStr;
     }
 
-    // ---------- SCREENERS ----------
+    // ---------- SCREENERS (4: Screener 2 默认 30m, 5: 并发拉图) ----------
     function buildScreenerUI(num) {
+      const defaultTf = num === 2 ? "30m" : "15m";
       const card = document.getElementById(`screener${num}Card`);
       card.innerHTML = `
         <div class="row space-between" style="margin-bottom:8px;">
-          <div style="font-size:15px;font-weight:700;">Multi-Timeframe Custom Indicator Screener - ${num}</div>
+          <div style="font-size:16px;font-weight:700;">Multi-Timeframe Custom Indicator Screener - ${num}</div>
           <div class="row">
             <button onclick="loadPreset(${num}, 'long', 'default')">Default LONG</button>
             <button onclick="loadPreset(${num}, 'short', 'default')">Default SHORT</button>
@@ -553,7 +648,9 @@
           <label>Custom Tickers: <input id="s${num}_custom" placeholder="e.g. XAUUSD=X" style="width:180px;" /></label>
           <label>Chart TF:
             <select id="s${num}_chartTf">
-              <option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option>
+              <option ${defaultTf==="15m"?"selected":""}>15m</option>
+              <option ${defaultTf==="30m"?"selected":""}>30m</option>
+              <option>1h</option><option>4h</option><option>1d</option>
             </select>
           </label>
           <label>Webhook URL: <input type="password" id="s${num}_wh" placeholder="Discord Webhook" style="width:220px;" /></label>
@@ -609,12 +706,12 @@
         const div = document.createElement("div");
         div.className = "rule-row";
         div.innerHTML = `
-          <select onchange="updRule(${num},'${side}',${idx},'tf',this.value)">${TFS.map(x => `<option ${r.tf===x?"selected":""}>${x}</option>`).join("")}</select>
-          <select onchange="updRule(${num},'${side}',${idx},'left_ind',this.value)">${INDS.map(x => `<option ${r.left_ind===x?"selected":""}>${x}</option>`).join("")}</select>
-          <input type="number" value="${r.left_period}" style="width:52px;" onchange="updRule(${num},'${side}',${idx},'left_period',Number(this.value))" />
-          <select onchange="updRule(${num},'${side}',${idx},'op',this.value)" style="max-width:155px;">${OPS.map(x => `<option ${r.op===x?"selected":""}>${x}</option>`).join("")}</select>
-          <select onchange="updRule(${num},'${side}',${idx},'right_ind',this.value)">${INDS.map(x => `<option ${r.right_ind===x?"selected":""}>${x}</option>`).join("")}</select>
-          <input type="number" value="${r.right_period}" style="width:52px;" onchange="updRule(${num},'${side}',${idx},'right_period',Number(this.value))" />
+          <select class="tf-sel" onchange="updRule(${num},'${side}',${idx},'tf',this.value)">${TFS.map(x => `<option ${r.tf===x?"selected":""}>${x}</option>`).join("")}</select>
+          <select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'left_ind',this.value)">${INDS.map(x => `<option ${r.left_ind===x?"selected":""}>${x}</option>`).join("")}</select>
+          <input class="period-in" type="number" value="${r.left_period}" onchange="updRule(${num},'${side}',${idx},'left_period',Number(this.value))" />
+          <select class="op-sel" onchange="updRule(${num},'${side}',${idx},'op',this.value)">${OPS.map(x => `<option ${r.op===x?"selected":""}>${x}</option>`).join("")}</select>
+          <select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'right_ind',this.value)">${INDS.map(x => `<option ${r.right_ind===x?"selected":""}>${x}</option>`).join("")}</select>
+          <input class="period-in" type="number" value="${r.right_period}" onchange="updRule(${num},'${side}',${idx},'right_period',Number(this.value))" />
           <button onclick="delRule(${num},'${side}',${idx})">✕</button>
         `;
         box.appendChild(div);
@@ -668,6 +765,7 @@
     }
 
     async function runScan(num, pushMode) {
+      const t0 = performance.now();
       document.getElementById(`s${num}_status`).textContent = "Scanning...";
       const chartTf = document.getElementById(`s${num}_chartTf`).value;
       const csmTf = document.querySelector('input[name="csmTf"]:checked').value;
@@ -692,28 +790,37 @@
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      document.getElementById(`s${num}_status`).textContent = `Scanned at ${data.scanned_at}`;
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      document.getElementById(`s${num}_status`).textContent = `Scanned at ${data.scanned_at} (${sec}s)`;
       document.getElementById(`s${num}_longCnt`).textContent = data.LONG.length;
       document.getElementById(`s${num}_shortCnt`).textContent = data.SHORT.length;
       if (pushMode === "5m") {
         screenerState[num].sentLong = [...new Set([...screenerState[num].sentLong, ...data.LONG.map(x => x.Ticker)])];
         screenerState[num].sentShort = [...new Set([...screenerState[num].sentShort, ...data.SHORT.map(x => x.Ticker)])];
       }
-      renderMatchCharts(num, "long", data.LONG, chartTf);
-      renderMatchCharts(num, "short", data.SHORT, chartTf);
+      await Promise.all([
+        renderMatchCharts(num, "long", data.LONG, chartTf),
+        renderMatchCharts(num, "short", data.SHORT, chartTf)
+      ]);
     }
 
     async function renderMatchCharts(num, side, items, tf) {
       const box = document.getElementById(`s${num}_${side}Charts`);
-      box.innerHTML = "";
-      for (const item of items.slice(0, 12)) {
-        const div = document.createElement("div");
-        div.className = "chart-box";
-        const plotId = `plot_${num}_${side}_${item.Ticker.replace("=X","")}`;
-        div.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${item.Ticker.replace("=X","")} · ${tf} · Last: ${item["Last Price"]}</div><div id="${plotId}" style="height:230px;"></div>`;
-        box.appendChild(div);
+      const slice = items.slice(0, 12);
+      box.innerHTML = slice.map(item => {
+        const clean = item.Ticker.replace("=X", "");
+        const plotId = `plot_${num}_${side}_${clean}`;
+        return `<div class="chart-box">
+          <div style="font-weight:700;margin-bottom:4px;">${clean} · ${tf} · Last: ${item["Last Price"]}</div>
+          <div id="${plotId}" style="height:230px;"></div>
+        </div>`;
+      }).join("");
+
+      await Promise.all(slice.map(async item => {
+        const clean = item.Ticker.replace("=X", "");
+        const plotId = `plot_${num}_${side}_${clean}`;
         const r = await fetch(`/api/chart?ticker=${encodeURIComponent(item.Ticker)}&tf=${tf}`);
-        if (!r.ok) continue;
+        if (!r.ok) return;
         const c = await r.json();
         Plotly.newPlot(plotId, [
           { x: c.timestamps, open: c.open, high: c.high, low: c.low, close: c.close, type: "candlestick", name: "Price", increasing: { line: { color: "#089981" } }, decreasing: { line: { color: "#f23645" } } },
@@ -724,34 +831,32 @@
           { x: c.timestamps, y: c.sma200, mode: "lines", name: "SMA 200", line: { color: "#FFFFFF", width: 1.2 } }
         ], {
           paper_bgcolor: "#131722", plot_bgcolor: "#131722",
-          margin: { l: 42, r: 10, t: 6, b: 26 },
+          margin: { l: 46, r: 12, t: 6, b: 28 },
           font: { color: "#d1d4dc", size: 10 },
-          xaxis: { rangeslider: { visible: false }, gridcolor: "#2a2e39" },
+          xaxis: { rangeslider: { visible: false }, gridcolor: "#2a2e39", nticks: 6 },
           yaxis: { gridcolor: "#2a2e39" },
           showlegend: false
         }, { responsive: true });
-      }
+      }));
     }
 
-    // ---------- ECONOMIC CALENDAR & SESSIONS ----------
+    // ---------- ECONOMIC CALENDAR ----------
     function renderSessions() {
       const box = document.getElementById("sessionBox");
       const now = new Date();
       const mytHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", hour12: false }).format(now));
-      const mytMin = now.getUTCMinutes();
-      const curH = mytHour + mytMin / 60;
+      const curH = mytHour + now.getUTCMinutes() / 60;
       const sessions = [
         { name: "Sydney", start: 5, end: 14 },
         { name: "Tokyo", start: 8, end: 17 },
         { name: "London", start: 16, end: 25 },
         { name: "New York", start: 21, end: 30 }
       ];
-      let html = "";
-      sessions.forEach(s => {
+      box.innerHTML = sessions.map(s => {
         const isOpen = (curH >= s.start && curH < s.end) || (curH + 24 >= s.start && curH + 24 < s.end);
         const leftPct = (s.start % 24) / 24 * 100;
         const wPct = Math.min((s.end - s.start) / 24 * 100, 100 - leftPct);
-        html += `<div class="session-bar-row">
+        return `<div class="session-bar-row">
           <div style="font-weight:700;">${s.name}</div>
           <div class="session-track">
             <div class="session-active" style="left:${leftPct}%;width:${wPct}%;background:${isOpen ? "#00e676" : "#5c7a99"};color:${isOpen ? "#0b1622" : "#e6edf3"};">
@@ -759,8 +864,7 @@
             </div>
           </div>
         </div>`;
-      });
-      box.innerHTML = html;
+      }).join("");
     }
 
     async function saveEcoAlertConfig() {
@@ -776,14 +880,9 @@
           body: JSON.stringify({ enabled, webhook_url, impacts })
         });
         const d = await res.json();
-        if (d.ok) {
-          localStorage.setItem("eco_alert_cfg", JSON.stringify({ enabled, impacts }));
-          status.textContent = enabled ? "Saved & Active" : "Saved (Disabled)";
-          showToast("Economic Calendar alert config saved!");
-        } else {
-          status.textContent = "Save failed";
-        }
-      } catch (e) {
+        status.textContent = d.ok ? (enabled ? "Saved & Active" : "Saved (Disabled)") : "Save failed";
+        if (d.ok) showToast("Economic Calendar alert config saved!");
+      } catch {
         status.textContent = "Network error";
       }
     }
@@ -864,7 +963,6 @@
     }
     setInterval(updateCountdowns, 1000);
 
-    // ---------- INIT ----------
     initCalcPairs();
     buildScreenerUI(1);
     buildScreenerUI(2);
