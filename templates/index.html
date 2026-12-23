@@ -559,8 +559,11 @@
     function setEcoDay(d) { selectedEcoDay = d; buildEcoDayButtons(); renderCalendar(); }
     function renderCalendar() {
       const checkedImpacts = new Set(Array.from(document.querySelectorAll(".ecoFilterImpact:checked")).map(el => el.value));
-      const ccy = document.getElementById("ecoCcyFilter").value, hidePast = document.getElementById("ecoHidePast").checked;
-      const nowMs = Date.now(), todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
+      const ccy = document.getElementById("ecoCcyFilter").value;
+      const hidePast = document.getElementById("ecoHidePast").checked;
+      const nowMs = Date.now();
+      const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
+
       const list = ecoEvents.filter(e => {
         if (selectedEcoDay === "TODAY" && e.day_key !== todayKey) return false;
         if (selectedEcoDay !== "TODAY" && selectedEcoDay !== "ALL" && e.day_key !== selectedEcoDay) return false;
@@ -569,6 +572,7 @@
         if (hidePast && e.ts_ms < nowMs) return false;
         return true;
       });
+
       const el = document.getElementById("ecoList");
       if (!list.length) {
         const extra = ecoError ? `<div style="margin-top:6px;color:#fb7185;">Feed error: ${ecoError}</div>` : "";
