@@ -289,7 +289,7 @@ def check_rule(df, r):
 
 
 def fetch_tf_data(tickers, tf):
-    p_map = {"15m": ("1mo", "15m", False), "30m": ("1mo", "30m", False), "1h": ("3mo", "1h", False), "4h": ("6mo", "1h", True), "1d": ("2y", "1d", False), "1wk": ("5y", "1wk", False)}
+    p_map = {"15m": ("1mo", "15m", False), "30m": ("1mo", "30m", False), "1h": ("2mo", "1h", False), "4h": ("6mo", "1h", True), "1d": ("1y", "1d", False), "1wk": ("5y", "1wk", False)}
     p, iv, r4 = p_map.get(tf, ("3mo", "1h", False))
     return yf.download(tickers, period=p, interval=iv, group_by="ticker", threads=True, progress=False), r4
 
