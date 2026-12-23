@@ -73,6 +73,7 @@ templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 _CACHE: Dict[str, Dict[str, Any]] = {}
 _CACHE_LOCK = threading.Lock()
+_ECO_BACKOFF_UNTIL = 0.0
 _ECO_ALERT_CFG: Dict[str, Any] = {
     "enabled": False,
     "webhook_url": "",
@@ -376,10 +377,39 @@ def _fetch_ff_json(url: str) -> List[Dict[str, Any]]:
     return data if isinstance(data, list) else []
 
 
+def _normalize_events(raw_list: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    out: Dict[str, Dict[str, Any]] = {}
+    for item in raw_list:
+        dt_str = item.get("date", "")
+        try:
+            dt_obj = datetime.fromisoformat(str(dt_str).replace("Z", "+00:00")).astimezone(MYT_TZ)
+        except Exception:
+            continue
+        ccy = (item.get("country") or "ALL").upper()
+        ev = {
+            "title": item.get("title", ""),
+            "country": ccy,
+            "flag": FLAG_MAP.get(ccy, "🌐"),
+            "ts_ms": int(dt_obj.timestamp() * 1000),
+            "day_key": dt_obj.strftime("%Y-%m-%d"),
+            "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
+            "impact": item.get("impact", "Low"),
+            "forecast": item.get("forecast") or "-",
+            "actual": item.get("actual") or "-",
+            "previous": item.get("previous") or "-",
+        }
+        out[f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"] = ev
+    return out
+
+
 @app.get("/api/calendar")
 async def api_calendar(force: bool = False):
-    if not force:
-        cached = get_cache("eco_cal", 600)
+    global _ECO_BACKOFF_UNTIL
+    now_ts = time.time()
+
+    # 优先使用 15 分钟内存缓存；若处于 429 冷却期，直接走旧缓存/磁盘缓存
+    if not force or now_ts < _ECO_BACKOFF_UNTIL:
+        cached = get_cache("eco_cal", 900)
         if cached and cached.get("events"):
             return JSONResponse(cached)
         disk_cached = _load_disk_calendar()
@@ -389,59 +419,30 @@ async def api_calendar(force: bool = False):
     merged: Dict[str, Dict[str, Any]] = {}
     primary_err = ""
 
-    # 主源：本周日历（失败时记录错误）
-    try:
-        for item in _fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_thisweek.json"):
-            dt_str = item.get("date", "")
-            try:
-                dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
-            except Exception:
-                continue
-            ccy = (item.get("country") or "ALL").upper()
-            ev = {
-                "title": item.get("title", ""),
-                "country": ccy,
-                "flag": FLAG_MAP.get(ccy, "🌐"),
-                "ts_ms": int(dt_obj.timestamp() * 1000),
-                "day_key": dt_obj.strftime("%Y-%m-%d"),
-                "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
-                "impact": item.get("impact", "Low"),
-                "forecast": item.get("forecast") or "-",
-                "actual": item.get("actual") or "-",
-                "previous": item.get("previous") or "-",
-            }
-            merged[f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"] = ev
-    except Exception as e:
-        primary_err = f"thisweek: {e}"
+    custom_url = os.getenv("ECO_CALENDAR_URL", "").strip()
+    if custom_url:
+        try:
+            merged.update(_normalize_events(_fetch_ff_json(custom_url)))
+        except Exception as e:
+            primary_err = f"custom: {e}"
 
-    # 可选补充：下周日历（404 或未发布时静默跳过，不覆盖主源错误）
-    try:
-        for item in _fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_nextweek.json"):
-            dt_str = item.get("date", "")
-            try:
-                dt_obj = datetime.fromisoformat(dt_str.replace("Z", "+00:00")).astimezone(MYT_TZ)
-            except Exception:
-                continue
-            ccy = (item.get("country") or "ALL").upper()
-            ev = {
-                "title": item.get("title", ""),
-                "country": ccy,
-                "flag": FLAG_MAP.get(ccy, "🌐"),
-                "ts_ms": int(dt_obj.timestamp() * 1000),
-                "day_key": dt_obj.strftime("%Y-%m-%d"),
-                "time_12h": dt_obj.strftime("%I:%M %p %d/%m"),
-                "impact": item.get("impact", "Low"),
-                "forecast": item.get("forecast") or "-",
-                "actual": item.get("actual") or "-",
-                "previous": item.get("previous") or "-",
-            }
-            merged[f"{ev['ts_ms']}_{ev['country']}_{ev['title']}"] = ev
-    except Exception:
-        pass
+    if not merged:
+        try:
+            merged.update(_normalize_events(_fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_thisweek.json")))
+        except Exception as e:
+            primary_err = f"thisweek: {e}"
+            if "429" in str(e):
+                _ECO_BACKOFF_UNTIL = time.time() + 1800
+
+    if merged:
+        try:
+            merged.update(_normalize_events(_fetch_ff_json("https://nfs.faireconomy.media/ff_calendar_nextweek.json")))
+        except Exception:
+            pass
 
     if merged:
         events = sorted(merged.values(), key=lambda x: x["ts_ms"])
-        res = {"events": events, "source": "nfs.faireconomy.media"}
+        res = {"events": events, "source": custom_url or "nfs.faireconomy.media"}
         set_cache("eco_cal", res)
         _save_disk_calendar(res)
         return JSONResponse(res)
@@ -454,10 +455,15 @@ async def api_calendar(force: bool = False):
     if disk_cached:
         return JSONResponse(disk_cached)
 
+    wait_sec = max(0, int(_ECO_BACKOFF_UNTIL - time.time()))
+    err_msg = primary_err or "Failed to fetch Forex Factory calendar"
+    if wait_sec > 0:
+        err_msg += f" (Cooling down {wait_sec}s; set ECO_CALENDAR_URL env var for custom feed)"
+
     return JSONResponse(
         {
             "events": [],
-            "error": primary_err or "Failed to fetch Forex Factory calendar",
+            "error": err_msg,
         },
         status_code=200,
     )
