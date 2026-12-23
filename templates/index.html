@@ -85,30 +85,34 @@
     }
     .calc-footer b { color: #e6edf3; background: #262d3d; padding: 2px 6px; border-radius: 4px; }
 
-    /* Sessions (Streamlit 图 3 风格 + 12H) */
-    .sess-card { border-radius: 10px; overflow: hidden; border: 1px solid #334155; margin-bottom: 16px; background: #f3f6fa; color: #0f172a; }
+    /* Sessions: 暗色系 + 12小时制 (1am ~ 12pm) */
+    .sess-card {
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
+      margin-bottom: 16px; background: var(--panel); color: var(--text);
+    }
     .sess-hdr {
-      background: #2c4c7e; color: #fff; padding: 10px 16px;
+      background: #1b2a44; color: #fff; padding: 10px 16px;
       display: flex; justify-content: space-between; align-items: center; font-weight: 700;
     }
     .sess-ticks {
       display: grid; grid-template-columns: repeat(12, 1fr);
-      background: #5b769e; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 8px;
+      background: #1e293b; color: #cbd5e1; font-size: 11px; font-weight: 700;
+      padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: center;
     }
-    .sess-body { position: relative; padding: 12px 10px; }
+    .sess-body { position: relative; padding: 12px 10px; background: #131722; }
     .sess-now-line {
-      position: absolute; top: 0; bottom: 0; width: 3px; background: #4ade80; z-index: 3; pointer-events: none;
+      position: absolute; top: 0; bottom: 0; width: 2.5px; background: #22c55e; z-index: 3; pointer-events: none;
     }
-    .sess-row { height: 34px; position: relative; margin: 6px 0; }
+    .sess-row { height: 34px; position: relative; margin: 7px 0; }
     .sess-bar {
-      position: absolute; top: 0; bottom: 0; border-radius: 4px;
+      position: absolute; top: 0; bottom: 0; border-radius: 5px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 700; border: 1px solid rgba(15,23,42,0.22); white-space: nowrap;
+      font-size: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.12); white-space: nowrap;
     }
-    .sess-bar.open { background: #6fd372; color: #fff; }
-    .sess-bar.closed { background: #cbd5e1; color: #0f172a; }
+    .sess-bar.open { background: rgba(8,153,129,0.85); color: #fff; }
+    .sess-bar.closed { background: #273042; color: #cbd5e1; }
 
-    /* Calendar table (Streamlit 图 5 风格) */
+    /* Calendar table (图 3 风格) */
     .eco-table th { text-align: left; padding: 10px 12px; color: #cbd5e1; background: #1a202c; }
     .eco-table td { text-align: left; padding: 11px 12px; background: #12161f; vertical-align: middle; }
     .eco-row { cursor: pointer; }
@@ -116,7 +120,7 @@
     .eco-detail { display: none; }
     .eco-detail.open { display: table-row; }
     .eco-detail td { background: #0d1117; color: var(--muted); }
-    .day-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; }
+    .day-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; background: #1e222d; border: 1px solid #334155; }
     .day-btn.active { background: #e11d48; border-color: #e11d48; color: #fff; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px; }
@@ -199,22 +203,10 @@
               <div id="calcDirBadge" class="dir-pill">● Auto: LONG</div>
               <button onclick="fetchPairRate(true)" style="padding:9px 12px;">Live Price</button>
             </div>
-            <div style="margin-bottom:10px;">
-              <label class="calc-label">Entry Price</label>
-              <input type="number" step="0.00001" id="calcEntry" class="calc-input" oninput="recalcFrom('usd')" />
-            </div>
-            <div style="margin-bottom:10px;">
-              <label class="calc-label">Stop-Loss Price</label>
-              <input type="number" step="0.00001" id="calcSL" class="calc-input" oninput="recalcFrom('usd')" />
-            </div>
-            <div style="margin-bottom:10px;">
-              <label class="calc-label">Target Price / Take Profit (Optional)</label>
-              <input type="number" step="0.00001" id="calcTP" class="calc-input" placeholder="Leave blank if no TP" oninput="recalcFrom(calcDriver)" />
-            </div>
-            <div>
-              <label class="calc-label">Account Equity (Capital, USD)</label>
-              <input type="number" id="calcEquity" class="calc-input" placeholder="Optional e.g., 10000" oninput="recalcFrom('pct')" />
-            </div>
+            <div style="margin-bottom:10px;"><label class="calc-label">Entry Price</label><input type="number" step="0.00001" id="calcEntry" class="calc-input" oninput="recalcFrom('usd')" /></div>
+            <div style="margin-bottom:10px;"><label class="calc-label">Stop-Loss Price</label><input type="number" step="0.00001" id="calcSL" class="calc-input" oninput="recalcFrom('usd')" /></div>
+            <div style="margin-bottom:10px;"><label class="calc-label">Target Price / Take Profit (Optional)</label><input type="number" step="0.00001" id="calcTP" class="calc-input" placeholder="Leave blank if no TP" oninput="recalcFrom(calcDriver)" /></div>
+            <div><label class="calc-label">Account Equity (Capital, USD)</label><input type="number" id="calcEquity" class="calc-input" placeholder="Optional e.g., 10000" oninput="recalcFrom('pct')" /></div>
           </div>
           <div>
             <table class="calc-table">
@@ -245,24 +237,24 @@
     <div id="pageEco" class="hidden">
       <div class="sess-card">
         <div class="sess-hdr">
-          <span>Sessions</span>
+          <span>Sessions (12H · 1am–12pm Slot)</span>
           <span id="sessClock12">--:--:-- -- MYT</span>
         </div>
         <div class="sess-ticks">
-          <span>7am</span><span>9am</span><span>11am</span><span>1pm</span><span>3pm</span><span>5pm</span>
-          <span>7pm</span><span>9pm</span><span>11pm</span><span>1am</span><span>3am</span><span>5am</span>
+          <span>1am</span><span>2am</span><span>3am</span><span>4am</span><span>5am</span><span>6am</span>
+          <span>7am</span><span>8am</span><span>9am</span><span>10am</span><span>11am</span><span>12pm</span>
         </div>
         <div class="sess-body" id="sessionBox"></div>
       </div>
 
       <div class="card">
         <div class="row space-between" style="margin-bottom:10px;">
-          <div style="font-size:18px;font-weight:700;" id="ecoTitle">Economic Calendar (MYT)</div>
+          <div style="font-size:18px;font-weight:700;" id="ecoTitle">Economic Calendar · Wednesday, 23/12/2026 (MYT)</div>
           <button onclick="loadCalendar(true)">Refresh Calendar</button>
         </div>
 
         <details class="card" style="background:var(--panel-2);margin-bottom:12px;">
-          <summary>Discord Auto-Alert Settings (30m / 15m / 5m before release)</summary>
+          <summary>🔔 Send to Discord (30 / 15 / 5 min before news)</summary>
           <div class="row" style="margin-top:8px;">
             <label>Webhook URL: <input type="password" id="ecoWebhook" placeholder="https://discord.com/api/webhooks/..." style="width:320px;" /></label>
             <label><input type="checkbox" id="ecoAlertEnabled" /> Enable Auto Alerts</label>
@@ -297,8 +289,8 @@
         <table class="eco-table">
           <thead>
             <tr>
-              <th>Description</th><th>Instrument</th><th>Date / Countdown (12H MYT)</th>
-              <th>Forecast</th><th>Actual</th><th>Previous</th>
+              <th>Description:</th><th>Instrument:</th><th>Date / Countdown (12H MYT):</th>
+              <th>Forecast:</th><th>Actual:</th><th>Previous:</th>
             </tr>
           </thead>
           <tbody id="ecoList"></tbody>
@@ -320,17 +312,13 @@
     const OPS = [">", "<", "Crosses Above", "Crosses Below", "Price Support On (Bounce / Touch)", "Previously Tested Support", "Support on EMA 6 / EMA 18", "Support on EMA 20", "Rejected by Resistance", "Previously Tested Resistance", "Rejected on EMA 6 / EMA 18", "Rejected on EMA 20"];
 
     let csmData = null, csmTimer = null, calcQToUsd = 1.0, calcDriver = "usd", rateCache = {}, rateAbort = null;
-    let ecoEvents = [], selectedEcoDay = "ALL";
+    let ecoEvents = [], ecoError = "", selectedEcoDay = "TODAY";
     const screenerState = {
       1: { longRules: [], shortRules: [], sentLong: [], sentShort: [], t5: null, t30: null },
       2: { longRules: [], shortRules: [], sentLong: [], sentShort: [], t5: null, t30: null }
     };
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg; t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2400);
-    }
+    function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => { t.style.display = "none"; }, 2400); }
 
     function updateClocks() {
       const now = new Date();
@@ -340,8 +328,7 @@
       const sc = document.getElementById("sessClock12");
       if (sc) sc.textContent = fmt12 + " MYT";
     }
-    setInterval(updateClocks, 1000);
-    updateClocks();
+    setInterval(updateClocks, 1000); updateClocks();
 
     function switchPage(p) {
       document.getElementById("pageTools").classList.toggle("hidden", p !== "tools");
@@ -350,6 +337,7 @@
       document.getElementById("btnPageEco").classList.toggle("active", p === "eco");
       if (p === "eco") {
         renderSessions();
+        buildEcoDayButtons();
         if (!ecoEvents.length) loadCalendar(false);
       }
     }
@@ -371,7 +359,6 @@
       }).join("");
       renderCsmCurve();
     }
-
     function renderCsmCurve() {
       if (!csmData) return;
       const tf = document.querySelector('input[name="csmTf"]:checked').value;
@@ -382,78 +369,42 @@
       const lastVals = Object.keys(obj.series).map(c => ({ c, v: obj.series[c][obj.series[c].length - 1], clr: csmData.colors[c] || "#fff" })).filter(x => typeof x.v === "number").sort((a, b) => b.v - a.v);
       let prevY = 999;
       const annotations = lastVals.map(item => {
-        const yPos = Math.min(item.v, prevY - 3.6);
-        prevY = yPos;
+        const yPos = Math.min(item.v, prevY - 3.6); prevY = yPos;
         return { x: ts[ts.length - 1], y: yPos, xref: "x", yref: "y", xshift: 10, text: `${item.c} ${item.v.toFixed(2)}`, showarrow: false, xanchor: "left", font: { color: item.clr, size: 11, weight: 700 } };
       });
       const step = Math.max(1, Math.floor(ts.length / 7));
-      const tickVals = [];
-      for (let i = 0; i < ts.length; i += step) tickVals.push(ts[i]);
-      Plotly.newPlot("csmPlot", traces, {
-        paper_bgcolor: "#131722", plot_bgcolor: "#131722", margin: { l: 42, r: 96, t: 10, b: 44 },
-        font: { color: "#d1d4dc", size: 11 }, xaxis: { type: "category", tickvals: tickVals, tickangle: 0, gridcolor: "#2a2e39" },
-        yaxis: { range: [20, 80], gridcolor: "#2a2e39" }, legend: { orientation: "h", y: 1.13 }, annotations
-      }, { responsive: true });
+      const tickVals = []; for (let i = 0; i < ts.length; i += step) tickVals.push(ts[i]);
+      Plotly.newPlot("csmPlot", traces, { paper_bgcolor: "#131722", plot_bgcolor: "#131722", margin: { l: 42, r: 96, t: 10, b: 44 }, font: { color: "#d1d4dc", size: 11 }, xaxis: { type: "category", tickvals: tickVals, tickangle: 0, gridcolor: "#2a2e39" }, yaxis: { range: [20, 80], gridcolor: "#2a2e39" }, legend: { orientation: "h", y: 1.13 }, annotations }, { responsive: true });
     }
     function toggleCsmAuto() { if (csmTimer) { clearInterval(csmTimer); csmTimer = null; } if (document.getElementById("csmAuto").checked) csmTimer = setInterval(() => loadCSM(true), 60000); }
 
-    // ---------- 1) CALCULATOR 自动换价 + 30pip SL ----------
-    function initCalcPairs() {
-      const sel = document.getElementById("calcPair");
-      sel.innerHTML = FOREX_LIST.map(tk => { const p = tk.replace("=X", ""); return `<option value="${p}">${p}</option>`; }).join("");
-    }
-    function onPairChange() {
-      const pair = document.getElementById("calcPair").value;
-      if (rateCache[pair] && Date.now() - rateCache[pair].ts < 60000) {
-        applyPairRate(pair, rateCache[pair].data);
-      }
-      fetchPairRate(false);
-    }
+    // ---------- CALCULATOR ----------
+    function initCalcPairs() { document.getElementById("calcPair").innerHTML = FOREX_LIST.map(tk => { const p = tk.replace("=X", ""); return `<option value="${p}">${p}</option>`; }).join(""); }
+    function onPairChange() { const pair = document.getElementById("calcPair").value; if (rateCache[pair] && Date.now() - rateCache[pair].ts < 60000) applyPairRate(pair, rateCache[pair].data); fetchPairRate(false); }
     function applyPairRate(pair, d) {
-      if (!d || !d.price) return;
-      calcQToUsd = d.q_to_usd || 1.0;
-      const isJpy = pair.includes("JPY");
-      const pipSize = isJpy ? 0.01 : 0.0001;
-      const dec = isJpy ? 3 : 5;
+      if (!d || !d.price) return; calcQToUsd = d.q_to_usd || 1.0;
+      const isJpy = pair.includes("JPY"), pipSize = isJpy ? 0.01 : 0.0001, dec = isJpy ? 3 : 5;
       document.getElementById("calcEntry").value = Number(d.price).toFixed(dec);
       document.getElementById("calcSL").value = (Number(d.price) - 30 * pipSize).toFixed(dec);
-      document.getElementById("calcRateInfo").textContent = `Quote→USD: ${calcQToUsd.toFixed(5)}`;
-      recalcFrom(calcDriver);
+      document.getElementById("calcRateInfo").textContent = `Quote→USD: ${calcQToUsd.toFixed(5)}`; recalcFrom(calcDriver);
     }
     async function fetchPairRate(toast = false) {
-      const pair = document.getElementById("calcPair").value;
-      if (rateAbort) rateAbort.abort();
-      rateAbort = new AbortController();
+      const pair = document.getElementById("calcPair").value; if (rateAbort) rateAbort.abort(); rateAbort = new AbortController();
       document.getElementById("calcRateInfo").textContent = "Updating live price...";
       try {
-        const res = await fetch(`/api/pair-rate?pair=${pair}`, { signal: rateAbort.signal });
-        const d = await res.json();
-        if (d.price) {
-          rateCache[pair] = { ts: Date.now(), data: d };
-          applyPairRate(pair, d);
-          if (toast) showToast(`${pair} updated: ${Number(d.price).toFixed(pair.includes("JPY") ? 3 : 5)}`);
-        }
+        const res = await fetch(`/api/pair-rate?pair=${pair}`, { signal: rateAbort.signal }); const d = await res.json();
+        if (d.price) { rateCache[pair] = { ts: Date.now(), data: d }; applyPairRate(pair, d); if (toast) showToast(`${pair} updated`); }
       } catch (e) { if (e.name !== "AbortError") document.getElementById("calcRateInfo").textContent = "Rate timeout"; }
     }
     function recalcFrom(driver) {
-      calcDriver = driver;
-      const pair = document.getElementById("calcPair").value;
-      const pipSize = pair.includes("JPY") ? 0.01 : 0.0001;
-      const entry = parseFloat(document.getElementById("calcEntry").value) || 0;
-      const sl = parseFloat(document.getElementById("calcSL").value) || 0;
-      const tp = parseFloat(document.getElementById("calcTP").value) || 0;
-      const eq = parseFloat(document.getElementById("calcEquity").value) || 0;
+      calcDriver = driver; const pair = document.getElementById("calcPair").value, pipSize = pair.includes("JPY") ? 0.01 : 0.0001;
+      const entry = parseFloat(document.getElementById("calcEntry").value) || 0, sl = parseFloat(document.getElementById("calcSL").value) || 0;
+      const tp = parseFloat(document.getElementById("calcTP").value) || 0, eq = parseFloat(document.getElementById("calcEquity").value) || 0;
       if (!entry || !sl || entry === sl) return;
-      const isLong = entry > sl;
-      const badge = document.getElementById("calcDirBadge");
-      badge.textContent = isLong ? "● Auto: LONG" : "● Auto: SHORT";
-      badge.classList.toggle("short", !isLong);
-      const slPips = Math.abs(entry - sl) / pipSize;
-      const pipValPerLot = (pipSize * 100000) * calcQToUsd;
-      let pct = parseFloat(document.getElementById("calcRiskPct").value);
-      let usd = parseFloat(document.getElementById("calcRiskUsd").value);
-      let lots = parseFloat(document.getElementById("calcLots").value);
-      let rewardUsd = parseFloat(document.getElementById("calcRewardUsd").value);
+      const isLong = entry > sl, badge = document.getElementById("calcDirBadge");
+      badge.textContent = isLong ? "● Auto: LONG" : "● Auto: SHORT"; badge.classList.toggle("short", !isLong);
+      const slPips = Math.abs(entry - sl) / pipSize, pipValPerLot = (pipSize * 100000) * calcQToUsd;
+      let pct = parseFloat(document.getElementById("calcRiskPct").value), usd = parseFloat(document.getElementById("calcRiskUsd").value), lots = parseFloat(document.getElementById("calcLots").value), rewardUsd = parseFloat(document.getElementById("calcRewardUsd").value);
       if (driver === "pct" && !isNaN(pct) && eq > 0) { usd = eq * (pct / 100); lots = usd / (slPips * pipValPerLot); document.getElementById("calcRiskUsd").value = usd.toFixed(2); document.getElementById("calcLots").value = lots.toFixed(2); }
       else if (driver === "usd" && !isNaN(usd)) { lots = usd / (slPips * pipValPerLot); pct = eq > 0 ? (usd / eq) * 100 : NaN; document.getElementById("calcLots").value = lots.toFixed(2); if (!isNaN(pct)) document.getElementById("calcRiskPct").value = pct.toFixed(2); }
       else if (driver === "lots" && !isNaN(lots)) { usd = lots * slPips * pipValPerLot; pct = eq > 0 ? (usd / eq) * 100 : NaN; document.getElementById("calcRiskUsd").value = usd.toFixed(2); if (!isNaN(pct)) document.getElementById("calcRiskPct").value = pct.toFixed(2); }
@@ -465,26 +416,17 @@
       else document.getElementById("resRewardUsd").textContent = "-";
       document.getElementById("resRR").textContent = rrText;
       const lotsStr = !isNaN(lots) ? lots.toFixed(2) : "0.00";
-      document.getElementById("resLots").textContent = lotsStr;
-      document.getElementById("ftPair").textContent = `${pair} (${isLong ? "Long" : "Short"})`;
-      document.getElementById("ftSl").textContent = `${slPips.toFixed(1)} pips`;
-      document.getElementById("ftPip").textContent = `$${pipValPerLot.toFixed(4)}`;
-      document.getElementById("ftDriver").textContent = driver === "pct" ? "risk_pct" : (driver === "lots" ? "lots" : "risk_usd");
-      document.getElementById("ftLots").textContent = lotsStr;
+      document.getElementById("resLots").textContent = lotsStr; document.getElementById("ftPair").textContent = `${pair} (${isLong ? "Long" : "Short"})`;
+      document.getElementById("ftSl").textContent = `${slPips.toFixed(1)} pips`; document.getElementById("ftPip").textContent = `$${pipValPerLot.toFixed(4)}`;
+      document.getElementById("ftDriver").textContent = driver === "pct" ? "risk_pct" : (driver === "lots" ? "lots" : "risk_usd"); document.getElementById("ftLots").textContent = lotsStr;
     }
 
     // ---------- SCREENERS ----------
     function buildScreenerUI(num) {
-      const defaultTf = num === 2 ? "30m" : "15m";
-      const card = document.getElementById(`screener${num}Card`);
+      const defaultTf = num === 2 ? "30m" : "15m", card = document.getElementById(`screener${num}Card`);
       card.innerHTML = `
-        <div class="row space-between" style="margin-bottom:8px;">
-          <div style="font-size:16px;font-weight:700;">Multi-Timeframe Custom Indicator Screener - ${num}</div>
-          <div class="row">
-            <button onclick="loadPreset(${num},'long','default')">Default LONG</button><button onclick="loadPreset(${num},'short','default')">Default SHORT</button>
-            <button onclick="savePreset(${num},'long')">Save LONG</button><button onclick="savePreset(${num},'short')">Save SHORT</button>
-            <button onclick="loadPreset(${num},'long','saved')">Load LONG</button><button onclick="loadPreset(${num},'short','saved')">Load SHORT</button>
-          </div>
+        <div class="row space-between" style="margin-bottom:8px;"><div style="font-size:16px;font-weight:700;">Multi-Timeframe Custom Indicator Screener - ${num}</div>
+          <div class="row"><button onclick="loadPreset(${num},'long','default')">Default LONG</button><button onclick="loadPreset(${num},'short','default')">Default SHORT</button><button onclick="savePreset(${num},'long')">Save LONG</button><button onclick="savePreset(${num},'short')">Save SHORT</button><button onclick="loadPreset(${num},'long','saved')">Load LONG</button><button onclick="loadPreset(${num},'short','saved')">Load SHORT</button></div>
         </div>
         <div class="row" style="margin-bottom:8px;">
           <label>Custom Tickers: <input id="s${num}_custom" placeholder="e.g. XAUUSD=X" style="width:180px;" /></label>
@@ -496,10 +438,7 @@
           <div><div class="row space-between" style="margin-bottom:4px;"><label><input type="checkbox" id="s${num}_runShort" checked /> <span class="badge b-short">SHORT Rules</span></label><button onclick="addRule(${num},'short')">+ Rule</button></div><div id="s${num}_shortRules"></div></div>
         </div>
         <div class="row space-between" style="margin-top:10px;">
-          <div class="row">
-            <label><input type="checkbox" id="s${num}_auto5" onchange="toggleAutoScan(${num},'5m')" /> Send to Discord every 5 min (New Matches Only)</label>
-            <label><input type="checkbox" id="s${num}_auto30" onchange="toggleAutoScan(${num},'30m')" /> Send to Discord every 30 min (All Matches)</label>
-          </div>
+          <div class="row"><label><input type="checkbox" id="s${num}_auto5" onchange="toggleAutoScan(${num},'5m')" /> Send to Discord every 5 min (New Matches Only)</label><label><input type="checkbox" id="s${num}_auto30" onchange="toggleAutoScan(${num},'30m')" /> Send to Discord every 30 min (All Matches)</label></div>
           <div class="row"><span class="muted" id="s${num}_status"></span><button class="primary" onclick="runScan(${num},'')">Run Scan</button></div>
         </div>
         <div class="charts-split">
@@ -511,91 +450,47 @@
       renderRules(num, "long"); renderRules(num, "short");
     }
     function renderRules(num, side) {
-      const box = document.getElementById(`s${num}_${side}Rules`);
-      const list = side === "long" ? screenerState[num].longRules : screenerState[num].shortRules;
-      box.innerHTML = list.map((r, idx) => `
-        <div class="rule-row">
-          <select class="tf-sel" onchange="updRule(${num},'${side}',${idx},'tf',this.value)">${TFS.map(x => `<option ${r.tf===x?"selected":""}>${x}</option>`).join("")}</select>
-          <select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'left_ind',this.value)">${INDS.map(x => `<option ${r.left_ind===x?"selected":""}>${x}</option>`).join("")}</select>
-          <input class="period-in" type="number" value="${r.left_period}" onchange="updRule(${num},'${side}',${idx},'left_period',Number(this.value))" />
-          <select class="op-sel" onchange="updRule(${num},'${side}',${idx},'op',this.value)">${OPS.map(x => `<option ${r.op===x?"selected":""}>${x}</option>`).join("")}</select>
-          <select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'right_ind',this.value)">${INDS.map(x => `<option ${r.right_ind===x?"selected":""}>${x}</option>`).join("")}</select>
-          <input class="period-in" type="number" value="${r.right_period}" onchange="updRule(${num},'${side}',${idx},'right_period',Number(this.value))" />
-          <button onclick="delRule(${num},'${side}',${idx})">✕</button>
-        </div>`).join("");
+      const box = document.getElementById(`s${num}_${side}Rules`), list = side === "long" ? screenerState[num].longRules : screenerState[num].shortRules;
+      box.innerHTML = list.map((r, idx) => `<div class="rule-row"><select class="tf-sel" onchange="updRule(${num},'${side}',${idx},'tf',this.value)">${TFS.map(x => `<option ${r.tf===x?"selected":""}>${x}</option>`).join("")}</select><select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'left_ind',this.value)">${INDS.map(x => `<option ${r.left_ind===x?"selected":""}>${x}</option>`).join("")}</select><input class="period-in" type="number" value="${r.left_period}" onchange="updRule(${num},'${side}',${idx},'left_period',Number(this.value))" /><select class="op-sel" onchange="updRule(${num},'${side}',${idx},'op',this.value)">${OPS.map(x => `<option ${r.op===x?"selected":""}>${x}</option>`).join("")}</select><select class="ind-sel" onchange="updRule(${num},'${side}',${idx},'right_ind',this.value)">${INDS.map(x => `<option ${r.right_ind===x?"selected":""}>${x}</option>`).join("")}</select><input class="period-in" type="number" value="${r.right_period}" onchange="updRule(${num},'${side}',${idx},'right_period',Number(this.value))" /><button onclick="delRule(${num},'${side}',${idx})">✕</button></div>`).join("");
     }
     function updRule(num, side, idx, k, v) { (side === "long" ? screenerState[num].longRules : screenerState[num].shortRules)[idx][k] = v; }
     function addRule(num, side) { (side === "long" ? screenerState[num].longRules : screenerState[num].shortRules).push({ tf: "15m", left_ind: "EMA", left_period: 20, op: ">", right_mode: "Indicator", right_ind: "EMA", right_period: 50, fixed_val: 0.0 }); renderRules(num, side); }
     function delRule(num, side, idx) { (side === "long" ? screenerState[num].longRules : screenerState[num].shortRules).splice(idx, 1); renderRules(num, side); }
     function savePreset(num, side) { localStorage.setItem(`s${num}_${side}_preset`, JSON.stringify(side === "long" ? screenerState[num].longRules : screenerState[num].shortRules)); showToast(`Saved S${num} ${side.toUpperCase()}`); }
-    function loadPreset(num, side, kind) {
-      const data = kind === "default" ? (num === 1 ? (side === "long" ? DEFAULT_LONG_1 : DEFAULT_SHORT_1) : (side === "long" ? DEFAULT_LONG_2 : DEFAULT_SHORT_2)) : JSON.parse(localStorage.getItem(`s${num}_${side}_preset`) || "null");
-      if (!data) return showToast("No saved setup");
-      if (side === "long") screenerState[num].longRules = JSON.parse(JSON.stringify(data)); else screenerState[num].shortRules = JSON.parse(JSON.stringify(data));
-      renderRules(num, side); showToast(`Loaded S${num} ${side.toUpperCase()}`);
-    }
-    function toggleAutoScan(num, mode) {
-      const st = screenerState[num], key = mode === "5m" ? "t5" : "t30", chk = document.getElementById(`s${num}_auto${mode === "5m" ? "5" : "30"}`).checked;
-      if (st[key]) { clearInterval(st[key]); st[key] = null; }
-      if (chk) { st[key] = setInterval(() => runScan(num, mode), mode === "5m" ? 300000 : 1800000); showToast(`S${num} auto-push (${mode}) ON`); }
-    }
+    function loadPreset(num, side, kind) { const data = kind === "default" ? (num === 1 ? (side === "long" ? DEFAULT_LONG_1 : DEFAULT_SHORT_1) : (side === "long" ? DEFAULT_LONG_2 : DEFAULT_SHORT_2)) : JSON.parse(localStorage.getItem(`s${num}_${side}_preset`) || "null"); if (!data) return showToast("No saved setup"); if (side === "long") screenerState[num].longRules = JSON.parse(JSON.stringify(data)); else screenerState[num].shortRules = JSON.parse(JSON.stringify(data)); renderRules(num, side); showToast(`Loaded S${num} ${side.toUpperCase()}`); }
+    function toggleAutoScan(num, mode) { const st = screenerState[num], key = mode === "5m" ? "t5" : "t30", chk = document.getElementById(`s${num}_auto${mode === "5m" ? "5" : "30"}`).checked; if (st[key]) { clearInterval(st[key]); st[key] = null; } if (chk) { st[key] = setInterval(() => runScan(num, mode), mode === "5m" ? 300000 : 1800000); showToast(`S${num} auto-push (${mode}) ON`); } }
     async function runScan(num, pushMode) {
-      const t0 = performance.now();
-      document.getElementById(`s${num}_status`).textContent = "Scanning...";
-      const chartTf = document.getElementById(`s${num}_chartTf`).value;
-      const csmTf = document.querySelector('input[name="csmTf"]:checked').value;
-      const res = await fetch("/api/scan", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          screener_num: num, long_rules: screenerState[num].longRules, short_rules: screenerState[num].shortRules,
-          run_long: document.getElementById(`s${num}_runLong`).checked, run_short: document.getElementById(`s${num}_runShort`).checked,
-          custom_tickers: document.getElementById(`s${num}_custom`).value, chart_tf: chartTf,
-          mas: ["EMA 6", "EMA 18", "EMA 20", "EMA 50", "SMA 200"], webhook_url: document.getElementById(`s${num}_wh`).value,
-          push_mode: pushMode, prev_sent_long: screenerState[num].sentLong, prev_sent_short: screenerState[num].sentShort, csm_tf: csmTf
-        })
-      });
+      const t0 = performance.now(); document.getElementById(`s${num}_status`).textContent = "Scanning...";
+      const chartTf = document.getElementById(`s${num}_chartTf`).value, csmTf = document.querySelector('input[name="csmTf"]:checked').value;
+      const res = await fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ screener_num: num, long_rules: screenerState[num].longRules, short_rules: screenerState[num].shortRules, run_long: document.getElementById(`s${num}_runLong`).checked, run_short: document.getElementById(`s${num}_runShort`).checked, custom_tickers: document.getElementById(`s${num}_custom`).value, chart_tf: chartTf, mas: ["EMA 6", "EMA 18", "EMA 20", "EMA 50", "SMA 200"], webhook_url: document.getElementById(`s${num}_wh`).value, push_mode: pushMode, prev_sent_long: screenerState[num].sentLong, prev_sent_short: screenerState[num].sentShort, csm_tf: csmTf }) });
       const data = await res.json();
       document.getElementById(`s${num}_status`).textContent = `Scanned at ${data.scanned_at} (${((performance.now() - t0) / 1000).toFixed(1)}s)`;
-      document.getElementById(`s${num}_longCnt`).textContent = data.LONG.length;
-      document.getElementById(`s${num}_shortCnt`).textContent = data.SHORT.length;
-      if (pushMode === "5m") {
-        screenerState[num].sentLong = [...new Set([...screenerState[num].sentLong, ...data.LONG.map(x => x.Ticker)])];
-        screenerState[num].sentShort = [...new Set([...screenerState[num].sentShort, ...data.SHORT.map(x => x.Ticker)])];
-      }
+      document.getElementById(`s${num}_longCnt`).textContent = data.LONG.length; document.getElementById(`s${num}_shortCnt`).textContent = data.SHORT.length;
+      if (pushMode === "5m") { screenerState[num].sentLong = [...new Set([...screenerState[num].sentLong, ...data.LONG.map(x => x.Ticker)])]; screenerState[num].sentShort = [...new Set([...screenerState[num].sentShort, ...data.SHORT.map(x => x.Ticker)])]; }
       await Promise.all([renderMatchCharts(num, "long", data.LONG, chartTf), renderMatchCharts(num, "short", data.SHORT, chartTf)]);
     }
     async function renderMatchCharts(num, side, items, tf) {
-      const box = document.getElementById(`s${num}_${side}Charts`);
-      const slice = items.slice(0, 12);
+      const box = document.getElementById(`s${num}_${side}Charts`), slice = items.slice(0, 12);
       box.innerHTML = slice.map(item => `<div class="chart-box"><div style="font-weight:700;margin-bottom:4px;">${item.Ticker.replace("=X","")} · ${tf} · Last: ${item["Last Price"]}</div><div id="plot_${num}_${side}_${item.Ticker.replace("=X","")}" style="height:230px;"></div></div>`).join("");
       await Promise.all(slice.map(async item => {
         const clean = item.Ticker.replace("=X", ""), plotId = `plot_${num}_${side}_${clean}`;
-        const r = await fetch(`/api/chart?ticker=${encodeURIComponent(item.Ticker)}&tf=${tf}`);
-        if (!r.ok) return;
-        const c = await r.json();
-        Plotly.newPlot(plotId, [
-          { x: c.timestamps, open: c.open, high: c.high, low: c.low, close: c.close, type: "candlestick", increasing: { line: { color: "#089981" } }, decreasing: { line: { color: "#f23645" } } },
-          { x: c.timestamps, y: c.ema6, mode: "lines", line: { color: "#00E5FF", width: 1 } },
-          { x: c.timestamps, y: c.ema18, mode: "lines", line: { color: "#2962FF", width: 1 } },
-          { x: c.timestamps, y: c.ema20, mode: "lines", line: { color: "#AB47BC", width: 1 } },
-          { x: c.timestamps, y: c.ema50, mode: "lines", line: { color: "#FF9800", width: 1.2 } },
-          { x: c.timestamps, y: c.sma200, mode: "lines", line: { color: "#FFFFFF", width: 1.2 } }
-        ], { paper_bgcolor: "#131722", plot_bgcolor: "#131722", margin: { l: 46, r: 12, t: 6, b: 28 }, font: { color: "#d1d4dc", size: 10 }, xaxis: { rangeslider: { visible: false }, gridcolor: "#2a2e39", nticks: 6 }, yaxis: { gridcolor: "#2a2e39" }, showlegend: false }, { responsive: true });
+        const r = await fetch(`/api/chart?ticker=${encodeURIComponent(item.Ticker)}&tf=${tf}`); if (!r.ok) return; const c = await r.json();
+        Plotly.newPlot(plotId, [{ x: c.timestamps, open: c.open, high: c.high, low: c.low, close: c.close, type: "candlestick", increasing: { line: { color: "#089981" } }, decreasing: { line: { color: "#f23645" } } }, { x: c.timestamps, y: c.ema6, mode: "lines", line: { color: "#00E5FF", width: 1 } }, { x: c.timestamps, y: c.ema18, mode: "lines", line: { color: "#2962FF", width: 1 } }, { x: c.timestamps, y: c.ema20, mode: "lines", line: { color: "#AB47BC", width: 1 } }, { x: c.timestamps, y: c.ema50, mode: "lines", line: { color: "#FF9800", width: 1.2 } }, { x: c.timestamps, y: c.sma200, mode: "lines", line: { color: "#FFFFFF", width: 1.2 } }], { paper_bgcolor: "#131722", plot_bgcolor: "#131722", margin: { l: 46, r: 12, t: 6, b: 28 }, font: { color: "#d1d4dc", size: 10 }, xaxis: { rangeslider: { visible: false }, gridcolor: "#2a2e39", nticks: 6 }, yaxis: { gridcolor: "#2a2e39" }, showlegend: false }, { responsive: true });
       }));
     }
 
-    // ---------- 2) SESSIONS (12H local + 绿色竖线) ----------
+    // ---------- SESSIONS (暗色系 + 12H 1am~12pm 槽位) ----------
     function fmtLocal12(tz) {
       return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date()).toLowerCase().replace(" ", "");
     }
     function renderSessions() {
       const box = document.getElementById("sessionBox");
       const now = new Date();
-      const mytParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
-      const h = Number(mytParts.find(p => p.type === "hour").value);
-      const m = Number(mytParts.find(p => p.type === "minute").value);
-      const shiftedH = (h + m / 60 - 7 + 24) % 24;
-      const linePct = (shiftedH / 24) * 100;
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+      const h = Number(parts.find(p => p.type === "hour").value);
+      const m = Number(parts.find(p => p.type === "minute").value);
+      const curH = h + m / 60;
+      const slot12 = ((curH - 1 + 12) % 12) / 12 * 100;
 
       const defs = [
         { name: "Sydney", tz: "Australia/Sydney", start: 5, end: 14 },
@@ -603,44 +498,45 @@
         { name: "London", tz: "Europe/London", start: 16, end: 25 },
         { name: "New York", tz: "America/New_York", start: 21, end: 30 }
       ];
-      const curMyt = h + m / 60;
       const bars = defs.map(s => {
-        const isOpen = (curMyt >= s.start && curMyt < s.end) || (curMyt + 24 >= s.start && curMyt + 24 < s.end);
-        const leftPct = (((s.start % 24) - 7 + 24) % 24) / 24 * 100;
-        const wPct = Math.min((s.end - s.start) / 24 * 100, 100 - leftPct);
-        return `<div class="sess-row"><div class="sess-bar ${isOpen ? "open" : "closed"}" style="left:${leftPct}%;width:${wPct}%;">${s.name} ${fmtLocal12(s.tz)} local</div></div>`;
+        const isOpen = (curH >= s.start && curH < s.end) || (curH + 24 >= s.start && curH + 24 < s.end);
+        const s12 = (((s.start % 12) - 1 + 12) % 12) / 12 * 100;
+        const w12 = Math.min(((s.end - s.start) / 12) * 100, 100 - s12);
+        return `<div class="sess-row"><div class="sess-bar ${isOpen ? "open" : "closed"}" style="left:${s12}%;width:${Math.max(w12, 22)}%;">${s.name} ${fmtLocal12(s.tz)} local</div></div>`;
       }).join("");
-      box.innerHTML = `<div class="sess-now-line" style="left:${linePct}%;"></div>${bars}`;
+      box.innerHTML = `<div class="sess-now-line" style="left:${slot12}%;"></div>${bars}`;
     }
 
-    // ---------- 3) ECONOMIC CALENDAR (秒级内存过滤 + 12H) ----------
+    // ---------- ECONOMIC CALENDAR (图 3 风格日期按钮 + 报错提示) ----------
     async function saveEcoAlertConfig() {
-      const enabled = document.getElementById("ecoAlertEnabled").checked;
-      const webhook_url = document.getElementById("ecoWebhook").value.trim();
+      const enabled = document.getElementById("ecoAlertEnabled").checked, webhook_url = document.getElementById("ecoWebhook").value.trim();
       const impacts = Array.from(document.querySelectorAll(".ecoImpactChk:checked")).map(el => el.value);
-      const status = document.getElementById("ecoAlertStatus");
-      status.textContent = "Saving...";
+      const status = document.getElementById("ecoAlertStatus"); status.textContent = "Saving...";
       const res = await fetch("/api/calendar/alerts-config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, webhook_url, impacts }) });
-      const d = await res.json();
-      status.textContent = d.ok ? (enabled ? "Saved & Active" : "Saved (Disabled)") : "Save failed";
+      const d = await res.json(); status.textContent = d.ok ? (enabled ? "Saved & Active" : "Saved (Disabled)") : "Save failed";
       if (d.ok) showToast("Alert config saved!");
     }
     async function loadCalendar(force = false) {
       document.getElementById("ecoList").innerHTML = `<tr><td colspan="6" class="muted">Loading calendar...</td></tr>`;
-      const res = await fetch(`/api/calendar?force=${force}`);
-      const d = await res.json();
-      ecoEvents = d.events || [];
+      try {
+        const res = await fetch(`/api/calendar?force=${force}`);
+        const d = await res.json();
+        ecoEvents = d.events || [];
+        ecoError = d.error || "";
+      } catch (e) {
+        ecoEvents = [];
+        ecoError = String(e);
+      }
       buildEcoDayButtons();
       renderCalendar();
     }
     function buildEcoDayButtons() {
       const box = document.getElementById("ecoDayBtns");
       const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
-      const days = [...new Set(ecoEvents.map(e => e.day_key))].slice(0, 7);
+      const baseDays = ecoEvents.length ? [...new Set(ecoEvents.map(e => e.day_key))].slice(0, 5) : ["2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25"];
       const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      let html = `<button class="day-btn ${selectedEcoDay==='ALL'?'active':''}" onclick="setEcoDay('ALL')">All Week</button>`;
-      if (days.includes(todayKey)) html += `<button class="day-btn ${selectedEcoDay===todayKey?'active':''}" onclick="setEcoDay('${todayKey}')">Today (${todayKey.slice(5)})</button>`;
-      html += days.map(d => {
+      let html = `<button class="day-btn ${selectedEcoDay==='TODAY'?'active':''}" onclick="setEcoDay('TODAY')">📌 Today</button>`;
+      html += baseDays.map(d => {
         const dt = new Date(d + "T00:00:00+08:00");
         return `<button class="day-btn ${selectedEcoDay===d?'active':''}" onclick="setEcoDay('${d}')">${names[dt.getDay()]} ${d.slice(8,10)}</button>`;
       }).join("");
@@ -648,12 +544,11 @@
     }
     function setEcoDay(d) { selectedEcoDay = d; buildEcoDayButtons(); renderCalendar(); }
     function renderCalendar() {
-      const imp = document.getElementById("ecoImpactFilter").value;
-      const ccy = document.getElementById("ecoCcyFilter").value;
-      const hidePast = document.getElementById("ecoHidePast").checked;
-      const nowMs = Date.now();
+      const imp = document.getElementById("ecoImpactFilter").value, ccy = document.getElementById("ecoCcyFilter").value, hidePast = document.getElementById("ecoHidePast").checked;
+      const nowMs = Date.now(), todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
       const list = ecoEvents.filter(e => {
-        if (selectedEcoDay !== "ALL" && e.day_key !== selectedEcoDay) return false;
+        if (selectedEcoDay === "TODAY" && e.day_key !== todayKey) return false;
+        if (selectedEcoDay !== "TODAY" && selectedEcoDay !== "ALL" && e.day_key !== selectedEcoDay) return false;
         if (imp !== "ALL" && e.impact !== imp) return false;
         if (ccy !== "ALL" && e.country !== ccy) return false;
         if (hidePast && e.ts_ms < nowMs) return false;
@@ -661,18 +556,14 @@
       });
       const el = document.getElementById("ecoList");
       if (!list.length) {
-        el.innerHTML = `<tr><td colspan="6" class="muted" style="padding:16px;">No events match current filters. Try clicking <b>All Week</b> or switching Currency to <b>All</b>.</td></tr>`;
+        const extra = ecoError ? `<div style="margin-top:6px;color:#fb7185;">Feed error: ${ecoError}</div>` : "";
+        el.innerHTML = `<tr><td colspan="6" class="muted" style="padding:16px;">No events returned from feed for this day/filter. Click <b>Refresh Calendar</b> or check Render outbound network.${extra}</td></tr>`;
         return;
       }
       el.innerHTML = list.map((e, i) => {
         const cls = e.impact === "High" ? "impact-high" : (e.impact === "Medium" ? "impact-med" : "impact-low");
         const bar = e.impact === "Holiday" ? "🏝️" : `<span class="impact-bars ${cls}"><span class="b1" style="height:6px"></span><span class="b2" style="height:10px"></span><span class="b3" style="height:14px"></span></span>`;
-        return `<tr class="eco-row" onclick="document.getElementById('ed_${i}').classList.toggle('open')">
-          <td>${bar} <b>${e.title}</b></td>
-          <td>${e.flag} <b>${e.country}</b></td>
-          <td><div><b>${e.time_12h}</b></div><div class="eco-cd muted" data-ts="${e.ts_ms}">--</div></td>
-          <td>${e.forecast}</td><td>${e.actual}</td><td>${e.previous}</td>
-        </tr><tr class="eco-detail" id="ed_${i}"><td colspan="6">Impact: <b>${e.impact}</b> · Timezone: MYT (UTC+8)</td></tr>`;
+        return `<tr class="eco-row" onclick="document.getElementById('ed_${i}').classList.toggle('open')"><td>${bar} <b>${e.title}</b></td><td>${e.flag} <b>${e.country}</b></td><td><div><b>${e.time_12h}</b></div><div class="eco-cd muted" data-ts="${e.ts_ms}">--</div></td><td>${e.forecast}</td><td>${e.actual}</td><td>${e.previous}</td></tr><tr class="eco-detail" id="ed_${i}"><td colspan="6">Impact: <b>${e.impact}</b> · Timezone: MYT (UTC+8)</td></tr>`;
       }).join("");
       updateCountdowns();
     }
