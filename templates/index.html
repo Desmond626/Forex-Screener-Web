@@ -747,6 +747,28 @@
     setInterval(() => { updateCountdowns(); if (!document.getElementById("pageEco").classList.contains("hidden")) renderSessions(); }, 1000);
 
     initCalcPairs(); buildScreenerUI(1); buildScreenerUI(2); loadCSM(false); fetchPairRate(false);
+    let wakeRetryTimer = null;
+    async function checkWakeAndSync() {
+      try {
+        const r = await fetch("/health", { cache: "no-store" });
+        if (!r.ok) throw new Error("not ready");
+        if (!csmData) loadCSM(false);
+        if (!document.getElementById("pageEco").classList.contains("hidden") && !ecoEvents.length) {
+          loadCalendar(false);
+        }
+      } catch (_) {
+        if (!wakeRetryTimer) {
+          wakeRetryTimer = setTimeout(() => {
+            wakeRetryTimer = null;
+            checkWakeAndSync();
+          }, 5000);
+        }
+      }
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkWakeAndSync();
+    });
+    
   </script>
 </body>
 </html>
