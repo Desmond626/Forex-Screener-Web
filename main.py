@@ -325,6 +325,11 @@ def compute_csm() -> Dict[str, Any]:
     return payload
 
 
+@app.get("/health")
+async def health():
+    return JSONResponse({"ok": True, "ts": datetime.now(MYT_TZ).isoformat()})
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     context = {
