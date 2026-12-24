@@ -97,18 +97,6 @@ def set_cache(key: str, val: Any) -> None:
         _CACHE[key] = {"ts": time.time(), "val": val}
 
 
-def _clean_calendar_url(raw: str) -> str:
-    s = (raw or "").strip().strip('"').strip("'")
-    m = re.search(r"\((https?://[^)\s]+)\)", s)
-    if m:
-        s = m.group(1)
-    else:
-        m2 = re.search(r"https?://[^\s\]\)>\"']+", s)
-        if m2:
-            s = m2.group(0)
-    return s.strip()
-
-
 def _load_disk_calendar() -> Dict[str, Any] | None:
     try:
         if os.path.exists(CAL_DISK_CACHE):
@@ -127,6 +115,18 @@ def _save_disk_calendar(data: Dict[str, Any]) -> None:
             json.dump(data, f, ensure_ascii=False)
     except Exception:
         pass
+
+
+def _clean_calendar_url(raw: str) -> str:
+    s = (raw or "").strip().strip('"').strip("'")
+    m = re.search(r"\((https?://[^)\s]+)\)", s)
+    if m:
+        s = m.group(1)
+    else:
+        m2 = re.search(r"https?://[^\s\]\)>\"']+", s)
+        if m2:
+            s = m2.group(0)
+    return s.strip()
 
 
 def check_rule(df: pd.DataFrame, rule: Dict[str, Any]) -> bool:
